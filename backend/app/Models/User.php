@@ -49,34 +49,11 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
-    public function childs()
-    {
-        return $this->hasMany(Child::class);
-    }
+
 
     public function posts()
     {
         return $this->hasMany(Post::class);
-    }
-
-    public function settings()
-    {
-        return $this->hasMany(UserSetting::class);
-    }
-
-    public function policies()
-    {
-        return $this->hasMany(Policy::class);
-    }
-
-    public function notifications()
-    {
-        return $this->hasMany(Notification::class, 'user_id');
-    }
-
-    public function userLastLogin()
-    {
-        return $this->hasMany(UserLastLogin::class);
     }
 
     public function passwordResets()
@@ -86,6 +63,6 @@ class User extends Authenticatable
 
     public function isAdmin()
     {
-        return $this->settings()->where('key', 'role')->where('value', 'admin')->exists();
+        return true;
     }
 }

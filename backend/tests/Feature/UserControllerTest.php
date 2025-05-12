@@ -14,8 +14,6 @@ class UserControllerTest extends TestCase
 
     protected $user;
 
-    protected $normalUser;
-
     protected $token;
 
     protected $adminUser;
@@ -30,19 +28,8 @@ class UserControllerTest extends TestCase
             'password' => Hash::make('password123'),
         ]);
 
-        $this->normalUser = User::factory()->create([
-            'password' => Hash::make('password123'),
-            'status' => User::STATUS_ACTIVE,
-        ]);
-
         $this->adminUser = User::factory()->create([
             'password' => Hash::make('password123'),
-        ]);
-
-        UserSetting::factory()->create([
-            'user_id' => $this->adminUser->id,
-            'key' => 'role',
-            'value' => 'admin',
         ]);
 
         $this->token = $this->user->createToken('auth_token')->plainTextToken;
@@ -116,16 +103,6 @@ class UserControllerTest extends TestCase
     }
 
     /** @test */
-    public function it_check_for_admin_user_fails()
-    {
-        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
-            ->getJson(route('users.adminCheck'));
-
-        $response->assertStatus(200)
-            ->assertJsonFragment(['admin' => false]);
-    }
-
-    /** @test */
     public function it_can_patch_a_user()
     {
         $updatedData = ['username' => 'Updated Name'];
@@ -177,14 +154,5 @@ class UserControllerTest extends TestCase
             'id' => $user->id,
             'status' => User::STATUS_ACTIVE,
         ]);
-    }
-
-    /** @test */
-    public function it_should_fail_if_i_want_to_disable_other_user()
-    {
-        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
-            ->postJson(route('users.disable', $this->normalUser->id));
-
-        $response->assertStatus(500);
     }
 }

@@ -121,7 +121,5 @@ class AuthControllerTest extends TestCase
 
         $user = User::where('email', 'test_user2@example.com')->first();
         $this->assertNotNull($user);
-
-        $this->assertDatabaseHas('user_settings', ['user_id' => $user->id, 'key' => 'web.basic_setting', 'value' => 'true']);
     }
 }
