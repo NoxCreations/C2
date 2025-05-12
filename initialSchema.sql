@@ -3,7 +3,6 @@ CREATE TABLE users (
     name VARCHAR(100),
     email VARCHAR(100) UNIQUE,
     password VARCHAR(255),
-    role ENUM('admin', 'operator') DEFAULT 'operator',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -22,7 +21,7 @@ CREATE TABLE agents (
     city VARCHAR(64),
     last_seen_at DATETIME,
     first_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    status ENUM('active', 'offline', 'disabled') DEFAULT 'active',
+    status ENUM('active', 'offline') DEFAULT 'active',
     notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
