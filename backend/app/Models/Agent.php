@@ -25,4 +25,9 @@ class Agent extends Model
         'status',
         'notes'
     ];
+
+    public function metadata()
+    {
+        return $this->hasMany(AgentMetadata::class);
+    }
 }

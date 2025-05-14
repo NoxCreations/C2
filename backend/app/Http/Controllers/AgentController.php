@@ -43,4 +43,20 @@ class AgentController extends Controller
     {
         return $this->agentService->deleteAgent($uuid);
     }
+
+    public function getMetadata($uuid)
+    {
+        return $this->agentService->getAgentMetadata($uuid);
+    }
+
+    public function setMetadata(Request $request, $uuid)
+    {
+        return $this->agentService->setAgentMetadata($request, $uuid);
+    }
+
+    public function heartbeats($uuid)
+{
+    return $this->agentService->getLastSeen($uuid);
+}
+
 }

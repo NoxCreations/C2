@@ -85,6 +85,12 @@ Route::middleware('throttle:api')->group(function () {
             Route::get(RouteConstants::AGENT_DETAIL, 'show')->name('agent.show')->middleware('auth:sanctum');
             Route::put(RouteConstants::AGENT_UPDATE, 'update')->name('agent.update')->middleware('auth:sanctum');
             Route::delete(RouteConstants::AGENT_DELETE, 'destroy')->name('agent.destroy')->middleware('auth:sanctum');
+
+            Route::get(RouteConstants::AGENT_METADATA_GET, 'getMetadata')->name('agent.metadata.get')->middleware('auth:sanctum');
+            Route::post(RouteConstants::AGENT_METADATA_SET, 'setMetadata')->name('agent.metadata.set')->middleware('auth:sanctum');
+
+            Route::get(RouteConstants::AGENT_HEARTBEAT_GET, 'heartbeats')->name('agent.heartbeats')->middleware('auth:sanctum');
+
         });
     });
 });
