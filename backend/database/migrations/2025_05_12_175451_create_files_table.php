@@ -13,7 +13,13 @@ return new class extends Migration
     {
         Schema::create('files', function (Blueprint $table) {
             $table->id();
-            $table->timestamps();
+            $table->foreignId('agent_id')->constrained('agents')->onDelete('cascade');
+            $table->string('filename');
+            $table->string('file_path');
+            $table->enum('direction', ['upload', 'download']);
+            $table->enum('status', ['queued', 'in_progress', 'completed', 'failed']);
+            $table->unsignedBigInteger('size');
+            $table->timestamp('created_at')->useCurrent();
         });
     }
 

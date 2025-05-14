@@ -31,12 +31,5 @@ class DatabaseSeeder extends Seeder
                 $this->call($seederClass);
             }
         }
-
-        User::factory(10)->create();
-        Agent::factory(10)->create();
-        Command::factory(20)->create();
-        File::factory(20)->create();
-        Log::factory(30)->create();
-        AgentMetadata::factory(30)->create();
     }
 }

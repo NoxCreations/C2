@@ -13,7 +13,11 @@ return new class extends Migration
     {
         Schema::create('logs', function (Blueprint $table) {
             $table->id();
-            $table->timestamps();
+            $table->foreignId('agent_id')->nullable()->constrained('agents')->onDelete('set null');
+            $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->enum('event_type', ['checkin', 'command_sent', 'command_result', 'file_transfer', 'agent_registered']);
+            $table->text('message');
+            $table->timestamp('created_at')->useCurrent();
         });
     }
 
