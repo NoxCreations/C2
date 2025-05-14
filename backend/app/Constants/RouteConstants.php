@@ -97,4 +97,14 @@ class RouteConstants
     const AGENT_METADATA_SET = 'agents/{uuid}/metadata';
 
     const AGENT_HEARTBEAT_GET = 'agents/{uuid}/heartbeat';
+
+    // Command Routes
+
+    const COMMAND_SEND = '/commands/send';
+
+    const COMMAND_RESULT = '/commands/result';
+
+    const COMMAND_HISTORY = '/commands/{uuid}';
+
+    const COMMAND_SHOW = '/commands/detail/{id}';
 }

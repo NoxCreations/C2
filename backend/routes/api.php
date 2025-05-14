@@ -3,6 +3,7 @@
 use App\Constants\RouteConstants;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ErrorController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\UserController;
@@ -90,7 +91,13 @@ Route::middleware('throttle:api')->group(function () {
             Route::post(RouteConstants::AGENT_METADATA_SET, 'setMetadata')->name('agent.metadata.set')->middleware('auth:sanctum');
 
             Route::get(RouteConstants::AGENT_HEARTBEAT_GET, 'heartbeats')->name('agent.heartbeats')->middleware('auth:sanctum');
+        });
 
+        Route::controller(CommandController::class)->group(function () {
+            Route::post(RouteConstants::COMMAND_SEND, 'send')->name('commands.send');
+            Route::post(RouteConstants::COMMAND_RESULT, 'result')->name('commands.result');
+            Route::get(RouteConstants::COMMAND_HISTORY, 'history')->name('commands.history')->middleware('auth:sanctum');
+            Route::get(RouteConstants::COMMAND_SHOW, 'status')->name('commands.show')->middleware('auth:sanctum');
         });
     });
 });
