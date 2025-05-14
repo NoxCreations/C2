@@ -323,25 +323,6 @@ class UserService
         }
     }
 
-    public function bulkUsers(Request $request)
-    {
-
-        $validatedData = ValidationHelper::validateRequest($request, 'users', 'bulkUsers');
-
-        if (! $validatedData['success']) {
-            return ApiResponse::error(
-                'VALIDATION_ERROR',
-                'Invalid parameters provided.',
-                $validatedData['errors'],
-                ApiResponse::INVALID_PARAMETERS_STATUS
-            );
-        }
-
-        BulkUserCreationJob::dispatch($request->input('users'))->onQueue('bulk-processing');
-
-        return ApiResponse::success([], 'Creation in progress.', ApiResponse::ACCEPTED_STATUS);
-    }
-
     public function isAdmin()
     {
         try {
@@ -374,20 +355,8 @@ class UserService
 
     private function applyRelations($query, Request $request)
     {
-        if ($request->get('with_user_settings')) {
-            $query->with('settings');
-        }
-
-        if ($request->get('with_user_notifications')) {
-            $query->with('notifications');
-        }
-
-        if ($request->get('with_policies')) {
-            $query->with('policies');
-        }
-
-        if ($request->get('with_childs')) {
-            $query->with('childs');
-        }
+        // if ($request->get('with_user_settings')) {
+        //     $query->with('settings');
+        // }
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Constants\RouteConstants;
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ErrorController;
 use App\Http\Controllers\PostController;
@@ -75,6 +76,15 @@ Route::middleware('throttle:api')->group(function () {
             Route::put(RouteConstants::POST_UPADTE, 'update')->name('posts.update')->middleware('auth:sanctum');
             Route::patch(RouteConstants::POST_PATCH, 'patch')->name('posts.patch')->middleware('auth:sanctum');
             Route::delete(RouteConstants::POST_DELETE, 'destroy')->name('posts.destroy')->middleware('auth:sanctum');
+        });
+
+        Route::controller(AgentController::class)->group(function () {
+            Route::post(RouteConstants::AGENT_REGISTER, 'register')->name('agent.register');
+            Route::post(RouteConstants::AGENT_CHECKIN, 'checkin')->name('agent.checkin');
+            Route::get(RouteConstants::AGENT_LIST, 'index')->name('agent.index')->middleware('auth:sanctum');
+            Route::get(RouteConstants::AGENT_DETAIL, 'show')->name('agent.show')->middleware('auth:sanctum');
+            Route::put(RouteConstants::AGENT_UPDATE, 'update')->name('agent.update')->middleware('auth:sanctum');
+            Route::delete(RouteConstants::AGENT_DELETE, 'destroy')->name('agent.destroy')->middleware('auth:sanctum');
         });
     });
 });
