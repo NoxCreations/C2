@@ -55,8 +55,7 @@ class AgentController extends Controller
     }
 
     public function heartbeats($uuid)
-{
-    return $this->agentService->getLastSeen($uuid);
-}
-
+    {
+        return $this->agentService->getLastSeen($uuid);
+    }
 }

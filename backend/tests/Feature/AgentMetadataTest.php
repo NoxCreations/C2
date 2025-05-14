@@ -34,7 +34,7 @@ class AgentMetadataTest extends TestCase
             'value' => 'Linux',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.metadata.get', ['uuid' => $agent->uuid]));
 
         $response->assertStatus(200)
@@ -44,7 +44,7 @@ class AgentMetadataTest extends TestCase
     /** @test */
     public function it_returns_404_if_agent_not_found_on_get()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.metadata.get', ['uuid' => 'fake-uuid']));
 
         $response->assertStatus(404);
@@ -57,7 +57,7 @@ class AgentMetadataTest extends TestCase
 
         $metadata = ['location' => 'datacenter-1', 'env' => 'prod'];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.metadata.set', ['uuid' => $agent->uuid]), $metadata);
 
         $response->assertStatus(200)
@@ -73,7 +73,7 @@ class AgentMetadataTest extends TestCase
     /** @test */
     public function it_returns_404_if_agent_not_found_on_post()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.metadata.set', ['uuid' => 'fake-uuid']), ['some_key' => 'value']);
 
         $response->assertStatus(404);

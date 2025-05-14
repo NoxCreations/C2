@@ -23,7 +23,7 @@ class Agent extends Model
         'last_seen_at',
         'first_seen_at',
         'status',
-        'notes'
+        'notes',
     ];
 
     public function metadata()

@@ -14,6 +14,7 @@ class AgentControllerTest extends TestCase
     use DatabaseTransactions;
 
     protected $user;
+
     protected $token;
 
     protected function setUp(): void
@@ -46,17 +47,17 @@ class AgentControllerTest extends TestCase
             'notes' => 'Test agent registration',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.register'), $data);
 
-            $response->assertStatus(201);
+        $response->assertStatus(201);
         $this->assertDatabaseHas('agents', ['uuid' => $data['uuid']]);
     }
 
     /** @test */
     public function it_validates_required_fields_on_register()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.register'), []);
 
         $response->assertStatus(400);
@@ -67,7 +68,7 @@ class AgentControllerTest extends TestCase
     {
         $agent = Agent::factory()->create();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.checkin'), ['uuid' => $agent->uuid]);
 
         $response->assertStatus(200);
@@ -77,9 +78,8 @@ class AgentControllerTest extends TestCase
     /** @test */
     public function it_returns_not_found_on_invalid_checkin()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->postJson(route('agent.checkin'), ['uuid' => Str::uuid()->toString()]);
-
 
         $response->assertStatus(400); // validation exists error
     }
@@ -89,7 +89,7 @@ class AgentControllerTest extends TestCase
     {
         Agent::factory(3)->create();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.index'));
 
         $response->assertStatus(200);
@@ -101,7 +101,7 @@ class AgentControllerTest extends TestCase
     {
         $agent = Agent::factory()->create();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.show', $agent->uuid));
 
         $response->assertStatus(200);
@@ -111,7 +111,7 @@ class AgentControllerTest extends TestCase
     /** @test */
     public function it_returns_404_when_showing_nonexistent_agent()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.show', Str::uuid()));
 
         $response->assertStatus(404);
@@ -124,7 +124,7 @@ class AgentControllerTest extends TestCase
 
         $updatedData = ['hostname' => 'updated-hostname'];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->putJson(route('agent.update', $agent->uuid), $updatedData);
 
         $response->assertStatus(200);
@@ -134,7 +134,7 @@ class AgentControllerTest extends TestCase
     /** @test */
     public function it_returns_404_when_updating_nonexistent_agent()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->putJson(route('agent.update', Str::uuid()), ['hostname' => 'updated-hostname']);
 
         $response->assertStatus(404);
@@ -145,7 +145,7 @@ class AgentControllerTest extends TestCase
     {
         $agent = Agent::factory()->create();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->deleteJson(route('agent.destroy', $agent->uuid));
 
         $response->assertStatus(204);
@@ -155,7 +155,7 @@ class AgentControllerTest extends TestCase
     /** @test */
     public function it_returns_404_when_deleting_nonexistent_agent()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->deleteJson(route('agent.destroy', Str::uuid()));
 
         $response->assertStatus(404);

@@ -2,12 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Agent;
-use App\Models\AgentMetadata;
-use App\Models\Command;
-use App\Models\File;
-use App\Models\Log;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -21,11 +15,11 @@ class DatabaseSeeder extends Seeder
     {
         $seeders = array_filter(
             glob(database_path('seeders/*Seeder.php')),
-            fn($seeder) => pathinfo($seeder, PATHINFO_FILENAME) !== 'DatabaseSeeder'
+            fn ($seeder) => pathinfo($seeder, PATHINFO_FILENAME) !== 'DatabaseSeeder'
         );
 
         foreach ($seeders as $seeder) {
-            $seederClass = 'Database\\Seeders\\' . pathinfo($seeder, PATHINFO_FILENAME);
+            $seederClass = 'Database\\Seeders\\'.pathinfo($seeder, PATHINFO_FILENAME);
 
             if (class_exists($seederClass)) {
                 $this->call($seederClass);

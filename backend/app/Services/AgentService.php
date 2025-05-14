@@ -199,8 +199,6 @@ class AgentService
         }
     }
 
-
-
     private function applyRelations($query, Request $request)
     {
         // Example: if ($request->get('with_logs')) $query->with('logs');

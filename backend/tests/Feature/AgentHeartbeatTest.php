@@ -27,7 +27,7 @@ class AgentHeartbeatTest extends TestCase
     {
         $agent = Agent::factory()->create(['last_seen_at' => now()]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.heartbeats', ['uuid' => $agent->uuid]));
 
         $response->assertStatus(200)
@@ -38,7 +38,7 @@ class AgentHeartbeatTest extends TestCase
     /** @test */
     public function it_returns_404_if_agent_not_found()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
             ->getJson(route('agent.heartbeats', ['uuid' => 'non-existent']));
 
         $response->assertStatus(404);

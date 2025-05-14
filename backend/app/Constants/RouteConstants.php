@@ -93,9 +93,8 @@ class RouteConstants
     const AGENT_DELETE = '/agent/{uuid}';
 
     const AGENT_METADATA_GET = 'agents/{uuid}/metadata';
-    
+
     const AGENT_METADATA_SET = 'agents/{uuid}/metadata';
 
     const AGENT_HEARTBEAT_GET = 'agents/{uuid}/heartbeat';
-
 }

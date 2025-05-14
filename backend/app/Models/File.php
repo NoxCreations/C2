@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Model;
 
 class File extends Model
 {
@@ -19,6 +18,6 @@ class File extends Model
         'direction',
         'status',
         'size',
-        'created_at'
+        'created_at',
     ];
 }

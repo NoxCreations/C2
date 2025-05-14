@@ -14,8 +14,8 @@ class FileFactory extends Factory
     {
         return [
             'agent_id' => Agent::factory(),
-            'filename' => fake()->word() . '.txt',
-            'file_path' => '/files/' . fake()->uuid() . '.txt',
+            'filename' => fake()->word().'.txt',
+            'file_path' => '/files/'.fake()->uuid().'.txt',
             'direction' => 'download',
             'status' => 'queued',
             'size' => fake()->numberBetween(1000, 100000),
