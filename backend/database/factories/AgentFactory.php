@@ -11,21 +11,26 @@ class AgentFactory extends Factory
 
     public function definition()
     {
+        $os = fake()->randomElement(['Windows', 'Linux', 'macOS']);
+        $arch = 'x86_64';
+
         return [
             'uuid' => fake()->uuid(),
             'hostname' => fake()->domainName(),
-            'os' => fake()->randomElement(['Windows', 'Linux', 'macOS']),
             'ip_address' => fake()->ipv4(),
-            'mac_address' => fake()->macAddress(),
-            'architecture' => 'x86_64',
-            'kernel_version' => '5.15.0',
-            'agent_version' => '1.0.0',
-            'country' => fake()->country(),
-            'city' => fake()->city(),
+            'platform' => $os,
+            'architecture' => $arch,
             'last_seen_at' => now(),
-            'first_seen_at' => now(),
             'status' => 'active',
-            'notes' => fake()->sentence(),
+            'metadata' => [
+                'os' => $os,
+                'mac_address' => fake()->macAddress(),
+                'kernel_version' => '5.15.0',
+                'agent_version' => '1.0.0',
+                'country' => fake()->country(),
+                'city' => fake()->city(),
+                'notes' => fake()->sentence(),
+            ],
         ];
     }
 }

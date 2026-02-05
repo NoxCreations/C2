@@ -15,11 +15,9 @@ class CommandFactory extends Factory
     {
         return [
             'agent_id' => Agent::factory(),
-            'command_text' => 'ls -la',
-            'command_type' => 'shell',
+            'command' => 'ls -la',
             'status' => 'pending',
-            'issued_by' => User::factory(),
-            'issued_at' => now(),
+            'user_id' => User::factory(),
         ];
     }
 }

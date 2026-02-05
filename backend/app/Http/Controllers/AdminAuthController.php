@@ -3,38 +3,45 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class AdminAuthController extends Controller
 {
     public function showLoginForm()
     {
-        if (session()->has('admin_authenticated')) {
-            return redirect()->route('admin.dashboard');
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
         }
 
-        return view('admin.login');
+        return Inertia::render('Auth/Login');
     }
 
     public function login(Request $request)
     {
-        $request->validate([
+        $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
-        if ($request->email === env('TELESCOPE_USER') && $request->password === env('TELESCOPE_PASSWORD')) {
-            session(['admin_authenticated' => true]);
+        if (Auth::attempt($credentials, $request->remember)) {
+            $request->session()->regenerate();
 
-            return redirect()->route('admin.dashboard');
+            return redirect()->intended(route('dashboard'));
         }
 
-        return back()->withErrors(['email' => 'Credenciales incorrectas']);
+        return back()->withErrors([
+            'email' => 'The provided credentials do not match our records.',
+        ])->onlyInput('email');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        session()->forget('admin_authenticated');
+        Auth::logout();
 
-        return redirect()->route('admin.login');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/');
     }
 }

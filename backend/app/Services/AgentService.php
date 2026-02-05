@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Helpers\ApiResponse;
 use App\Helpers\ValidationHelper;
 use App\Models\Agent;
-use App\Models\AgentMetadata;
 use App\Models\Command;
 use Illuminate\Http\Request;
 
@@ -20,7 +19,30 @@ class AgentService
         }
 
         try {
-            $agent = Agent::create($validated['data']);
+            $data = $validated['data'];
+
+            $metadata = [
+                'mac_address' => $data['mac_address'] ?? null,
+                'kernel_version' => $data['kernel_version'] ?? null,
+                'agent_version' => $data['agent_version'] ?? null,
+                'country' => $data['country'] ?? null,
+                'city' => $data['city'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'os' => $data['os'] ?? null,
+            ];
+
+            $agentData = [
+                'uuid' => $data['uuid'],
+                'hostname' => $data['hostname'],
+                'ip_address' => $data['ip_address'],
+                'platform' => $data['os'] ?? 'unknown',
+                'architecture' => $data['architecture'],
+                'metadata' => $metadata,
+                'last_seen_at' => now(),
+                'status' => 'active',
+            ];
+
+            $agent = Agent::create($agentData);
 
             return ApiResponse::success($agent, 'Agent registered successfully.', ApiResponse::CREATED_STATUS);
         } catch (\Throwable $e) {
@@ -137,9 +159,7 @@ class AgentService
                 return ApiResponse::error('NOT_FOUND', 'Agent not found.', [], ApiResponse::NOT_FOUND_STATUS);
             }
 
-            $metadata = $agent->metadata->pluck('value', 'key');
-
-            return ApiResponse::success($metadata, 'Metadata retrieved successfully.');
+            return ApiResponse::success($agent->metadata ?? [], 'Metadata retrieved successfully.');
         } catch (\Throwable $e) {
             return ApiResponse::error('METADATA_ERROR', 'Error retrieving metadata.', ['exception' => $e->getMessage()]);
         }
@@ -160,16 +180,13 @@ class AgentService
                 return ApiResponse::error('NOT_FOUND', 'Agent not found.', [], ApiResponse::NOT_FOUND_STATUS);
             }
 
-            foreach ($data as $key => $value) {
-                AgentMetadata::updateOrCreate(
-                    ['agent_id' => $agent->id, 'key' => $key],
-                    ['value' => $value, 'created_at' => now()]
-                );
-            }
+            $currentMetadata = $agent->metadata ?? [];
+            $newMetadata = array_merge($currentMetadata, $data);
 
-            $updatedMetadata = AgentMetadata::where('agent_id', $agent->id)->pluck('value', 'key');
+            $agent->metadata = $newMetadata;
+            $agent->save();
 
-            return ApiResponse::success($updatedMetadata, 'Metadata updated successfully.');
+            return ApiResponse::success($agent->metadata, 'Metadata updated successfully.');
         } catch (\Throwable $e) {
             return ApiResponse::error('METADATA_ERROR', 'Error setting metadata.', ['exception' => $e->getMessage()]);
         }

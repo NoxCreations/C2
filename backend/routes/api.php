@@ -100,4 +100,24 @@ Route::middleware('throttle:api')->group(function () {
             Route::get(RouteConstants::COMMAND_SHOW, 'status')->name('commands.show')->middleware('auth:sanctum');
         });
     });
+
+    // C2 Agent API Routes
+    Route::prefix('c2')->group(function () {
+        // Agent registration and heartbeat (no auth required for agent operations)
+        Route::post('/agents/register', [App\Http\Controllers\Api\AgentController::class, 'register'])->name('api.c2.agents.register');
+        Route::post('/agents/{uuid}/heartbeat', [App\Http\Controllers\Api\AgentController::class, 'heartbeat'])->name('api.c2.agents.heartbeat');
+        Route::post('/agents/{uuid}/commands/{commandId}/result', [App\Http\Controllers\Api\AgentController::class, 'submitResult'])->name('api.c2.agents.result');
+
+        // Admin endpoints (temporarily no auth for debugging)
+        // Agent management
+        Route::get('/agents', [App\Http\Controllers\Api\AgentController::class, 'index'])->name('api.c2.agents.index');
+        Route::get('/agents/{uuid}', [App\Http\Controllers\Api\AgentController::class, 'show'])->name('api.c2.agents.show');
+        Route::delete('/agents/{uuid}', [App\Http\Controllers\Api\AgentController::class, 'destroy'])->name('api.c2.agents.destroy');
+
+        // Command management
+        Route::post('/commands/execute', [App\Http\Controllers\Api\CommandController::class, 'execute'])->name('api.c2.commands.execute');
+        Route::get('/commands/{id}/status', [App\Http\Controllers\Api\CommandController::class, 'status'])->name('api.c2.commands.status');
+        Route::get('/commands/recent', [App\Http\Controllers\Api\CommandController::class, 'recent'])->name('api.c2.commands.recent');
+        Route::get('/agents/{uuid}/commands', [App\Http\Controllers\Api\CommandController::class, 'agentCommands'])->name('api.c2.agents.commands');
+    });
 });

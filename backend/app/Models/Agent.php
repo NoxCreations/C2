@@ -12,22 +12,21 @@ class Agent extends Model
     protected $fillable = [
         'uuid',
         'hostname',
-        'os',
         'ip_address',
-        'mac_address',
+        'platform',
         'architecture',
-        'kernel_version',
-        'agent_version',
-        'country',
-        'city',
+        'metadata',
         'last_seen_at',
-        'first_seen_at',
         'status',
-        'notes',
     ];
 
-    public function metadata()
+    protected $casts = [
+        'metadata' => 'array',
+        'last_seen_at' => 'datetime',
+    ];
+
+    public function commands()
     {
-        return $this->hasMany(AgentMetadata::class);
+        return $this->hasMany(Command::class);
     }
 }

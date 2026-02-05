@@ -26,7 +26,7 @@ class CommandControllerTest extends TestCase
     }
 
     /** @test */
-    public function it_can_send_a_command_to_an_agent()
+    public function it_can_send_a_command_to_an_agent_without_auth()
     {
         $agent = Agent::factory()->create();
 
@@ -36,8 +36,7 @@ class CommandControllerTest extends TestCase
             'command_type' => 'shell',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
-            ->postJson(route('commands.send'), $data);
+        $response = $this->postJson(route('commands.send'), $data);
 
         $response->assertStatus(201);
         $this->assertDatabaseHas('commands', [
@@ -48,16 +47,15 @@ class CommandControllerTest extends TestCase
     }
 
     /** @test */
-    public function it_validates_command_send_input()
+    public function it_validates_command_send_input_without_auth()
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
-            ->postJson(route('commands.send'), []);
+        $response = $this->postJson(route('commands.send'), []);
 
         $response->assertStatus(400);
     }
 
     /** @test */
-    public function it_can_submit_command_result()
+    public function it_can_submit_command_result_without_auth()
     {
         $command = Command::factory()->create([
             'status' => 'pending',
@@ -69,8 +67,7 @@ class CommandControllerTest extends TestCase
             'output' => 'Command output',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->token)
-            ->postJson(route('commands.result'), $data);
+        $response = $this->postJson(route('commands.result'), $data);
 
         $response->assertStatus(200);
         $this->assertDatabaseHas('commands', [

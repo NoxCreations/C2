@@ -11,18 +11,16 @@ class Command extends Model
 
     protected $fillable = [
         'agent_id',
-        'command_text',
-        'command_type',
-        'status',
-        'issued_by',
-        'issued_at',
-        'executed_at',
-        'error_message',
+        'user_id',
+        'command',
         'output',
+        'status',
+        'sent_at',
+        'executed_at',
     ];
 
     protected $casts = [
-        'issued_at' => 'datetime',
+        'sent_at' => 'datetime',
         'executed_at' => 'datetime',
     ];
 
@@ -33,26 +31,11 @@ class Command extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'issued_by');
+        return $this->belongsTo(User::class);
     }
 
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
-    }
-
-    public function scopeExecuted($query)
-    {
-        return $query->where('status', 'executed');
-    }
-
-    public function scopeError($query)
-    {
-        return $query->where('status', 'error');
-    }
-
-    public function scopeTimeout($query)
-    {
-        return $query->where('status', 'timeout');
     }
 }

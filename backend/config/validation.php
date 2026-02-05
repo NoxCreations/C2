@@ -137,12 +137,12 @@ return [
     ],
     'commands' => [
         'send' => [
-            'uuid' => 'required|uuid|exists=>agents,uuid',
-            'command_text' => 'required|string|max=>10000',
+            'uuid' => 'required|uuid|exists:agents,uuid',
+            'command_text' => 'required|string|max:10000',
             'command_type' => 'nullable|string'
         ],
         'result' => [
-            'id' => 'required|integer|exists=>commands,id',
+            'id' => 'required|integer|exists:commands,id',
             'status' => 'required|string',
             'output' => 'nullable|string',
             'error_message' => 'nullable|string'

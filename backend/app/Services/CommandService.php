@@ -34,11 +34,10 @@ class CommandService
 
             $command = Command::create([
                 'agent_id'     => $agent->id,
-                'command_text' => $data['command_text'],
-                'command_type' => $data['command_type'] ?? 'shell',
+                'command'      => $data['command_text'],
                 'status'       => 'pending',
-                'issued_by'    => Auth::id(),
-                'issued_at'    => now(),
+                'user_id'      => Auth::id(),
+                'sent_at'      => now(),
             ]);
 
             return ApiResponse::success($command, 'Command sent successfully.', ApiResponse::CREATED_STATUS);
