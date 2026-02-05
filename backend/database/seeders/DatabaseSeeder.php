@@ -8,22 +8,25 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
-     *
-     * @return void
      */
-    public function run()
+    public function run(): void
     {
-        $seeders = array_filter(
-            glob(database_path('seeders/*Seeder.php')),
-            fn ($seeder) => pathinfo($seeder, PATHINFO_FILENAME) !== 'DatabaseSeeder'
-        );
+        echo "\n🚀 Starting database seeding...\n";
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
 
-        foreach ($seeders as $seeder) {
-            $seederClass = 'Database\\Seeders\\'.pathinfo($seeder, PATHINFO_FILENAME);
+        // Seed in order of dependencies
+        $this->call([
+            UserSeeder::class,
+            AgentSeeder::class,
+            CommandSeeder::class,
+            ProjectSeeder::class,
+        ]);
 
-            if (class_exists($seederClass)) {
-                $this->call($seederClass);
-            }
-        }
+        echo "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+        echo "🎉 Database seeded successfully!\n";
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+        echo "📧 Admin: admin@c2.local / password\n";
+        echo "👤 Operator: operator@c2.local / password\n";
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
     }
 }

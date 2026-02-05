@@ -77,4 +77,34 @@ class RouteConstants
     const POST_PATCH = '/posts/{id}';
 
     const POST_DELETE = '/posts/{id}';
+
+    // Agent Routes
+
+    const AGENT_REGISTER = '/agent/register';
+
+    const AGENT_CHECKIN = '/agent/checkin';
+
+    const AGENT_LIST = '/agent';
+
+    const AGENT_DETAIL = '/agent/{uuid}';
+
+    const AGENT_UPDATE = '/agent/{uuid}';
+
+    const AGENT_DELETE = '/agent/{uuid}';
+
+    const AGENT_METADATA_GET = 'agents/{uuid}/metadata';
+
+    const AGENT_METADATA_SET = 'agents/{uuid}/metadata';
+
+    const AGENT_HEARTBEAT_GET = 'agents/{uuid}/heartbeat';
+
+    // Command Routes
+
+    const COMMAND_SEND = '/commands/send';
+
+    const COMMAND_RESULT = '/commands/result';
+
+    const COMMAND_HISTORY = '/commands/{uuid}';
+
+    const COMMAND_SHOW = '/commands/detail/{id}';
 }

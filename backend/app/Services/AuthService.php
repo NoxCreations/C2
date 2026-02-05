@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Helpers\EmailHelper;
-use App\Helpers\PhoneHelper;
 use App\Helpers\ValidationHelper;
 use App\Mail\EmailVerificationMail;
 use App\Mail\PasswordChangedMail;
@@ -18,7 +17,6 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthService
 {
-
     public function register(Request $request)
     {
         $fields = ValidationHelper::validateRequest($request, 'auth', 'register');

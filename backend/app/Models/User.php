@@ -23,11 +23,11 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'username',
-        'phone',
         'email',
-        'status',
         'password',
-        'remember_token',
+        'role',
+        'phone',
+        'status',
     ];
 
     /**
@@ -47,22 +47,11 @@ class User extends Authenticatable
      */
     protected $casts = [
         'password' => 'hashed',
+        'email_verified_at' => 'datetime',
     ];
-
-
-
-    public function posts()
-    {
-        return $this->hasMany(Post::class);
-    }
-
-    public function passwordResets()
-    {
-        return $this->hasMany(PasswordReset::class, 'email', 'email');
-    }
 
     public function isAdmin()
     {
-        return true;
+        return $this->role === 'admin';
     }
 }

@@ -27,6 +27,7 @@ class UserFactory extends Factory
             'email' => $this->faker->unique()->safeEmail,
             'status' => $this->faker->randomElement([0, 1]),
             'password' => bcrypt('password'),
+            'role' => $this->faker->randomElement(['admin', 'user']),
             'remember_token' => $this->faker->sha256,
         ];
     }

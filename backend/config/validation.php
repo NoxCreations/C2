@@ -62,23 +62,6 @@ return [
         'avatar' => [
             'avatar' => 'required|string',
         ],
-        'bulkUsers' => [
-            'users' => 'required|array',
-            'users.*.username' => 'required|string|unique:users,username',
-            'users.*.phone' => 'nullable|string',
-            'users.*.email' => 'required|email|unique:users,email',
-            'users.*.status' => 'nullable|integer|in:0,1',
-            'users.*.password' => 'required|string|min:6',
-            'users.*.childs' => 'nullable|array',
-            'users.*.childs.*.dni' => 'required|string|unique:childs,dni',
-            'users.*.childs.*.first_name' => 'required|string',
-            'users.*.childs.*.last_name' => 'required|string',
-            'users.*.childs.*.birth_date' => 'required|date',
-            'users.*.childs.*.group_id' => 'nullable|integer',
-            'users.*.childs.*.profile_picture_url' => 'nullable|string',
-            'users.*.childs.*.profile_extra_info' => 'nullable|string',
-            'users.*.childs.*.gender' => 'nullable|string|in:male,female,other',
-        ],
     ],
 
     'errors' => [
@@ -114,5 +97,55 @@ return [
             'title' => 'nullable|string|max:255',
             'content' => 'nullable|string',
         ],
+    ],
+    'agents' => [
+        'register' => [
+            'uuid' => 'required|string|unique:agents,uuid',
+            'hostname' => 'required|string|max:255',
+            'ip_address' => 'required|ip',
+            'mac_address' => 'required|string|max:17|regex:/^([0-9A-F]{2}[:-]){5}([0-9A-F]{2})$/',
+            'architecture' => 'required|string|max:50',
+            'kernel_version' => 'required|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'agent_name' => 'required|string|max:255',
+            'os' => 'required|string|max:100',
+            'agent_version' => 'required|string|max:50',
+            'status' => 'nullable|in:active,inactive,error',
+            'notes' => 'nullable|string|max:1000',
+        ],
+
+        'checkin' => [
+            'uuid' => 'required|string|exists:agents,uuid',
+        ],
+
+        'update' => [
+            'uuid' => 'nullable|string|unique:agents,uuid',
+            'hostname' => 'nullable|string|max:255',
+            'ip_address' => 'nullable|ip',
+            'mac_address' => 'nullable|string|max:17|regex:/^([0-9A-F]{2}[:-]){5}([0-9A-F]{2})$/',
+            'architecture' => 'nullable|string|max:50',
+            'kernel_version' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'agent_name' => 'nullable|string|max:255',
+            'os' => 'nullable|string|max:100',
+            'agent_version' => 'nullable|string|max:50',
+            'status' => 'nullable|in:active,inactive,error',
+            'notes' => 'nullable|string|max:1000',
+        ],
+    ],
+    'commands' => [
+        'send' => [
+            'uuid' => 'required|uuid|exists:agents,uuid',
+            'command_text' => 'required|string|max:10000',
+            'command_type' => 'nullable|string'
+        ],
+        'result' => [
+            'id' => 'required|integer|exists:commands,id',
+            'status' => 'required|string',
+            'output' => 'nullable|string',
+            'error_message' => 'nullable|string'
+        ]
     ],
 ];
