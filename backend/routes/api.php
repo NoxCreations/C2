@@ -111,6 +111,7 @@ Route::middleware('throttle:api')->group(function () {
         // Admin endpoints (temporarily no auth for debugging)
         // Agent management
         Route::get('/agents', [App\Http\Controllers\Api\AgentController::class, 'index'])->name('api.c2.agents.index');
+        Route::post('/agents/create', [App\Http\Controllers\Api\AgentController::class, 'create'])->name('api.c2.agents.create');
         Route::get('/agents/{uuid}', [App\Http\Controllers\Api\AgentController::class, 'show'])->name('api.c2.agents.show');
         Route::delete('/agents/{uuid}', [App\Http\Controllers\Api\AgentController::class, 'destroy'])->name('api.c2.agents.destroy');
 

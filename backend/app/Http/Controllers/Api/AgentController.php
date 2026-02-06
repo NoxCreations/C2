@@ -50,6 +50,36 @@ class AgentController extends Controller
     }
 
     /**
+     * Create a new agent manually (for dashboard)
+     */
+    public function create(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $agent = Agent::create([
+            'uuid' => (string) Str::uuid(),
+            'hostname' => $validated['name'] ?? 'New Agent',
+            'ip_address' => null,
+            'platform' => 'unknown',
+            'architecture' => null,
+            'metadata' => [
+                'notes' => $validated['notes'] ?? null,
+            ],
+            'last_seen_at' => null,
+            'status' => 'lost',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $agent,
+            'message' => 'Agent created successfully. Use this UUID in your agent configuration.',
+        ], 201);
+    }
+
+    /**
      * Agent heartbeat - update last_seen_at
      */
     public function heartbeat(Request $request, $uuid)

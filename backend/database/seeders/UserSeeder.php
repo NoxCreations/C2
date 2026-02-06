@@ -13,28 +13,26 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create Admin User
         User::create([
             'username' => 'admin',
-            'email' => 'admin@c2.local',
-            'password' => Hash::make('password'),
+            'email' => config('services.default_users.admin.email'),
+            'password' => Hash::make(config('services.default_users.admin.password')),
             'role' => 'admin',
             'status' => 1,
             'email_verified_at' => now(),
         ]);
 
-        echo "✅ Admin user created: admin@c2.local / password\n";
+        echo "✅ Admin user created: " . config('services.default_users.admin.email') . " / " . config('services.default_users.admin.password') . "\n";
 
-        // Create additional demo users if needed
         User::create([
             'username' => 'operator',
-            'email' => 'operator@c2.local',
-            'password' => Hash::make('password'),
+            'email' => config('services.default_users.operator.email'),
+            'password' => Hash::make(config('services.default_users.operator.password')),
             'role' => 'user',
             'status' => 1,
             'email_verified_at' => now(),
         ]);
 
-        echo "✅ Operator user created: operator@c2.local / password\n";
+        echo "✅ Operator user created: " . config('services.default_users.operator.email') . " / " . config('services.default_users.operator.password') . "\n";
     }
 }

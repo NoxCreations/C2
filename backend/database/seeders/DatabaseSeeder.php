@@ -11,22 +11,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        echo "\n🚀 Starting database seeding...\n";
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
-
-        // Seed in order of dependencies
         $this->call([
             UserSeeder::class,
-            AgentSeeder::class,
-            CommandSeeder::class,
-            ProjectSeeder::class,
         ]);
 
-        echo "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        echo "🎉 Database seeded successfully!\n";
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        echo "📧 Admin: admin@c2.local / password\n";
-        echo "👤 Operator: operator@c2.local / password\n";
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
+        if (env('APP_ENV') == 'local') {
+            // Seed in order of dependencies
+            $this->call([
+                AgentSeeder::class,
+                CommandSeeder::class,
+                ProjectSeeder::class,
+            ]);
+        }
     }
 }

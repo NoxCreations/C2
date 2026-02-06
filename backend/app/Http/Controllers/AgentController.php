@@ -19,6 +19,11 @@ class AgentController extends Controller
         return $this->agentService->registerAgent($request);
     }
 
+    public function create(Request $request)
+    {
+        return $this->agentService->createAgent($request);
+    }
+
     public function checkin(Request $request)
     {
         return $this->agentService->checkin($request);

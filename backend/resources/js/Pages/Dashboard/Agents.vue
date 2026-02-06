@@ -21,6 +21,10 @@ const commandResult = ref(null);
 const filterStatus = ref('all');
 const commandHistory = ref([]);
 const loadingHistory = ref(false);
+const showCreateModal = ref(false);
+const createForm = ref({ name: '', notes: '' });
+const createdAgent = ref(null);
+const creating = ref(false);
 
 // Auto-refresh agents
 const fetchAgents = async () => {
@@ -159,6 +163,40 @@ const deleteAgent = async (agent) => {
     }
 };
 
+const openCreateModal = () => {
+    showCreateModal.value = true;
+    createForm.value = { name: '', notes: '' };
+    createdAgent.value = null;
+};
+
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+    createForm.value = { name: '', notes: '' };
+    createdAgent.value = null;
+};
+
+const createAgent = async () => {
+    creating.value = true;
+    
+    try {
+        const response = await axios.post('/api/c2/agents/create', createForm.value);
+        
+        if (response.data.success) {
+            createdAgent.value = response.data.data;
+            await fetchAgents(); // Refresh the list
+        }
+    } catch (error) {
+        alert('Failed to create agent: ' + (error.response?.data?.message || error.message));
+    } finally {
+        creating.value = false;
+    }
+};
+
+const copyUUID = (uuid) => {
+    navigator.clipboard.writeText(uuid);
+    alert('UUID copied to clipboard!');
+};
+
 const formatTimestamp = (timestamp) => {
     if (!timestamp) return 'N/A';
     return new Date(timestamp).toLocaleString();
@@ -187,6 +225,12 @@ const getStatusColor = (status) => {
                         <p class="text-sm text-gray-500 mt-1">Monitor and control connected agents</p>
                     </div>
                     <div class="flex items-center gap-3">
+                        <button @click="openCreateModal" class="pro-btn pro-btn-success pro-btn-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Create Agent
+                        </button>
                         <button @click="fetchAgents" class="pro-btn pro-btn-secondary pro-btn-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -459,6 +503,110 @@ const getStatusColor = (status) => {
                 <div class="pro-modal-footer">
                     <button @click="closeHistoryModal" class="pro-btn pro-btn-secondary">
                         Close
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Agent Modal -->
+        <div v-if="showCreateModal" class="pro-modal-overlay" @click.self="closeCreateModal">
+            <div class="pro-modal">
+                <div class="pro-modal-header">
+                    <h3 class="pro-modal-title">Create New Agent</h3>
+                    <button @click="closeCreateModal" class="text-gray-400 hover:text-gray-600 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="pro-modal-body">
+                    <div v-if="!createdAgent">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Agent Name (Optional):</label>
+                            <input 
+                                v-model="createForm.name"
+                                type="text"
+                                class="pro-input"
+                                placeholder="e.g., My PC Agent"
+                                :disabled="creating"
+                            />
+                            <p class="text-xs text-gray-500 mt-1">A friendly name for this agent</p>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional):</label>
+                            <textarea 
+                                v-model="createForm.notes"
+                                class="pro-input"
+                                rows="3"
+                                placeholder="Any additional notes about this agent..."
+                                :disabled="creating"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div v-else class="space-y-4">
+                        <div class="pro-alert pro-alert-success">
+                            <div class="font-medium mb-1">Agent Created Successfully!</div>
+                            <div class="text-sm">Copy the UUID below and configure it in your PC agent.</div>
+                        </div>
+
+                        <div class="bg-gray-50 border-2 border-green-200 rounded-lg p-4">
+                            <div class="text-sm font-medium text-gray-700 mb-2">Agent UUID:</div>
+                            <div class="flex items-center gap-2">
+                                <code class="flex-1 bg-white px-3 py-2 rounded border border-gray-300 font-mono text-sm">
+                                    {{ createdAgent.uuid }}
+                                </code>
+                                <button 
+                                    @click="copyUUID(createdAgent.uuid)"
+                                    class="pro-btn pro-btn-sm pro-btn-primary"
+                                    title="Copy to clipboard"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                            <div class="flex gap-2">
+                                <svg class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <div class="text-sm text-blue-800">
+                                    <p class="font-medium mb-1">Next Steps:</p>
+                                    <ol class="list-decimal list-inside space-y-1">
+                                        <li>Copy the UUID above</li>
+                                        <li>Configure it in your PC agent</li>
+                                        <li>Start the agent - it will appear as "active" once connected</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pro-modal-footer">
+                    <button @click="closeCreateModal" class="pro-btn pro-btn-secondary">
+                        {{ createdAgent ? 'Close' : 'Cancel' }}
+                    </button>
+                    <button 
+                        v-if="!createdAgent"
+                        @click="createAgent" 
+                        class="pro-btn pro-btn-primary"
+                        :disabled="creating"
+                    >
+                        <span v-if="creating" class="flex items-center gap-2">
+                            <span class="pro-spinner"></span>
+                            Creating...
+                        </span>
+                        <span v-else class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Create Agent
+                        </span>
                     </button>
                 </div>
             </div>

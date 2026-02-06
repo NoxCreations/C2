@@ -50,6 +50,38 @@ class AgentService
         }
     }
 
+    public function createAgent(Request $request)
+    {
+        $validated = ValidationHelper::validateRequest($request, 'agents', 'create');
+
+        if (!$validated['success']) {
+            return ApiResponse::error('VALIDATION_ERROR', 'Invalid agent data.', $validated['errors'], ApiResponse::INVALID_PARAMETERS_STATUS);
+        }
+
+        try {
+            $data = $validated['data'];
+
+            $agentData = [
+                'uuid' => \Illuminate\Support\Str::uuid()->toString(),
+                'hostname' => $data['name'] ?? 'New Agent',
+                'ip_address' => null,
+                'platform' => 'unknown',
+                'architecture' => null,
+                'metadata' => [
+                    'notes' => $data['notes'] ?? null,
+                ],
+                'last_seen_at' => null,
+                'status' => 'lost',
+            ];
+
+            $agent = Agent::create($agentData);
+
+            return ApiResponse::success($agent, 'Agent created successfully. Use this UUID in your agent configuration.', ApiResponse::CREATED_STATUS);
+        } catch (\Throwable $e) {
+            return ApiResponse::error('CREATE_FAILED', 'Error creating agent.', ['exception' => $e->getMessage()], ApiResponse::INTERNAL_SERVER_ERROR_STATUS);
+        }
+    }
+
     public function checkin(Request $request)
     {
         $validated = ValidationHelper::validateRequest($request, 'agents', 'checkin');

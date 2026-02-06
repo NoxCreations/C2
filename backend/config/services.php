@@ -34,4 +34,15 @@ return [
         'url' => 'https://api.ipquery.io/',
     ],
 
+    'default_users' => [
+        'admin' => [
+            'email' => env('ADMIN_EMAIL', 'admin@c2.local'),
+            'password' => env('ADMIN_PASSWORD', 'Password123'),
+        ],
+        'operator' => [
+            'email' => env('OPERATOR_EMAIL', 'operator@c2.local'),
+            'password' => env('OPERATOR_PASSWORD', 'Password123'),
+        ],
+    ],
+
 ];

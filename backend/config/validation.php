@@ -119,6 +119,11 @@ return [
             'uuid' => 'required|string|exists:agents,uuid',
         ],
 
+        'create' => [
+            'name' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+        ],
+
         'update' => [
             'uuid' => 'nullable|string|unique:agents,uuid',
             'hostname' => 'nullable|string|max:255',
