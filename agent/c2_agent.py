@@ -20,7 +20,7 @@ class C2Agent:
         Initialize C2 Agent
         
         Args:
-            server_url: Base URL of the C2 server (e.g., http://127.0.0.1:8001)
+            server_url: Base URL of the C2 server (e.g., http://127.0.0.1:8000)
             agent_uuid: Optional UUID for the agent (will be generated if not provided)
         """
         self.server_url = server_url.rstrip('/')
@@ -215,7 +215,7 @@ class C2Agent:
 def main():
     """Main entry point"""
     # Configuration
-    SERVER_URL = "http://127.0.0.1:8001"
+    SERVER_URL = "http://127.0.0.1:8000"
     
     # Check for custom server URL
     if len(sys.argv) > 1:

@@ -38,8 +38,29 @@ class CommandController extends Controller
         return response()->json([
             'success' => true,
             'command' => $command,
+            'command_id' => $command->id,
             'message' => 'Command queued for execution',
         ], 201);
+    }
+
+    /**
+     * Get command details (for polling)
+     */
+    public function show($id)
+    {
+        $command = Command::with(['agent:id,uuid,hostname', 'user:id,username,email'])->find($id);
+
+        if (!$command) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Command not found',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'command' => $command,
+        ]);
     }
 
     /**

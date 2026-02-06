@@ -1,0 +1,191 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "agents": "Agents",
+    "commands": "Commands",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "dashboard": {
+    "title": "C2 Command & Control",
+    "subtitle": "Professional Agent Management Platform",
+    "active_agents": "Active Agents",
+    "pending_commands": "Pending Commands",
+    "system_status": "System Status",
+    "uptime": "Uptime",
+    "connected": "Connected",
+    "queued": "Queued",
+    "recent_activity": "Recent Command Activity",
+    "no_recent_commands": "No recent commands",
+    "refresh": "Refresh",
+    "view_all_agents": "View All Agents",
+    "system_overview": "System Overview",
+    "select_agent": "Select an Agent",
+    "select_agent_desc": "Choose an agent from the list to view details and execute commands",
+    "search_placeholder": "Search agents..."
+  },
+  "agents": {
+    "title": "Agent Management",
+    "subtitle": "Monitor and control connected agents",
+    "create_agent": "Create Agent",
+    "total_agents": "Total Agents",
+    "active": "Active",
+    "offline": "Offline",
+    "lost": "Lost",
+    "no_agents": "No agents found",
+    "no_agents_desc": "Start an agent to see it here",
+    "no_agents_filtered": "No {status} agents",
+    "hostname": "Hostname",
+    "ip_address": "IP Address",
+    "platform": "Platform",
+    "status": "Status",
+    "last_seen": "Last Seen",
+    "actions": "Actions",
+    "delete_confirm": "Are you sure you want to delete agent \"{hostname}\"?"
+  },
+  "commands": {
+    "execute": "Execute Command",
+    "execute_btn": "Execute",
+    "executing": "Executing...",
+    "target_agent": "Target Agent",
+    "command": "Command",
+    "command_placeholder": "Enter command (e.g., whoami, ipconfig, ls -la)",
+    "press_enter": "Press Enter or click Execute to run",
+    "success": "Success",
+    "error": "Error",
+    "queued_success": "Command queued successfully. The agent will execute it on next heartbeat.",
+    "execution_failed": "Failed to execute command",
+    "history": "Command History",
+    "view_history": "History",
+    "no_history": "No commands executed yet",
+    "no_history_desc": "Execute a command to see it here",
+    "executed_at": "Executed At",
+    "executed_by": "By",
+    "output": "Output",
+    "user": "User",
+    "agent": "Agent",
+    "terminal_ready": "Terminal ready. Enter a command below."
+  },
+  "create_agent": {
+    "title": "Create New Agent",
+    "name_label": "Agent Name (Optional)",
+    "name_placeholder": "e.g., My PC Agent",
+    "name_help": "A friendly name for this agent",
+    "notes_label": "Notes (Optional)",
+    "notes_placeholder": "Any additional notes about this agent...",
+    "creating": "Creating...",
+    "create": "Create Agent",
+    "success_title": "Agent Created Successfully!",
+    "success_message": "Copy the UUID below and configure it in your PC agent.",
+    "uuid_label": "Agent UUID",
+    "copy": "Copy",
+    "next_steps": "Next Steps:",
+    "step_1": "Copy the UUID above",
+    "step_2": "Configure it in your PC agent",
+    "step_3": "Start the agent - it will appear as \"active\" once connected"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "loading": "Loading...",
+    "never": "Never",
+    "just_now": "Just now",
+    "minutes_ago": "{count} minutes ago",
+    "hours_ago": "{count} hours ago",
+    "days_ago": "{count} days ago",
+    "unknown": "Unknown",
+    "system": "System",
+    "copied": "Copied to clipboard!",
+    "cmd": "CMD"
+  },
+  "status": {
+    "active": "Active",
+    "offline": "Offline",
+    "lost": "Lost",
+    "pending": "Pending",
+    "executed": "Executed",
+    "failed": "Failed"
+  },
+  "messages": {
+    "success": "Operation completed successfully",
+    "error": "An error occurred",
+    "not_found": "Resource not found",
+    "unauthorized": "Unauthorized access",
+    "validation_error": "Please check your input"
+  },
+  "landing": {
+    "title": "C2 Command & Control Platform",
+    "access_dashboard": "Access Dashboard",
+    "hero": {
+      "title": "Professional Command & Control Platform",
+      "subtitle": "Monitor, manage, and control your remote agents in real-time with enterprise-grade security and reliability",
+      "cta_primary": "Get Started",
+      "cta_secondary": "Learn More"
+    },
+    "stats": {
+      "uptime": "Uptime",
+      "latency": "Response Time",
+      "monitoring": "Monitoring"
+    },
+    "features": {
+      "title": "Powerful Features",
+      "subtitle": "Everything you need to manage your remote infrastructure",
+      "realtime": {
+        "title": "Real-Time Monitoring",
+        "description": "Monitor all your agents in real-time with live status updates, metrics, and activity tracking without page refreshes."
+      },
+      "execution": {
+        "title": "Remote Command Execution",
+        "description": "Execute commands on any connected agent instantly with real-time output streaming and command history."
+      },
+      "multiagent": {
+        "title": "Multi-Agent Management",
+        "description": "Manage hundreds of agents simultaneously with powerful filtering, search, and bulk operations."
+      },
+      "secure": {
+        "title": "Secure Communications",
+        "description": "All communications are encrypted and authenticated to ensure your infrastructure remains secure."
+      },
+      "crossplatform": {
+        "title": "Cross-Platform Support",
+        "description": "Works seamlessly across Windows, Linux, and macOS with native agent support for each platform."
+      },
+      "professional": {
+        "title": "Enterprise Ready",
+        "description": "Built for professional use with comprehensive logging, reporting, and audit capabilities."
+      }
+    },
+    "how_it_works": {
+      "title": "How It Works",
+      "subtitle": "Simple, powerful, and efficient",
+      "step1": {
+        "title": "Deploy Agents",
+        "description": "Install the lightweight agent on your target systems. Agents automatically register and connect to the C2 server."
+      },
+      "step2": {
+        "title": "Monitor in Real-Time",
+        "description": "View all connected agents in the unified dashboard with live status updates, system information, and activity logs."
+      },
+      "step3": {
+        "title": "Execute Commands",
+        "description": "Run commands remotely on any agent with instant feedback. View output in real-time and maintain complete command history."
+      }
+    },
+    "tech": {
+      "title": "Built with Modern Technology",
+      "subtitle": "Powered by industry-leading frameworks and tools"
+    },
+    "cta": {
+      "title": "Ready to Get Started?",
+      "subtitle": "Start managing your remote infrastructure today",
+      "button": "Access Dashboard"
+    },
+    "footer": {
+      "tagline": "Professional Command & Control for Modern Infrastructure",
+      "rights": "All rights reserved."
+    }
+  }
+}

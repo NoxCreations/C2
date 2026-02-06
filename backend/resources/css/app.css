@@ -1,6 +1,7 @@
-@import 'cyberpunk.css';
-
 @import './professional.css';
+@import './landing.css';
+@import './dashboard.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

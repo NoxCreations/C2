@@ -1,0 +1,191 @@
+{
+  "nav": {
+    "dashboard": "Panel de Control",
+    "agents": "Agentes",
+    "commands": "Comandos",
+    "settings": "Configuración",
+    "logout": "Cerrar Sesión"
+  },
+  "dashboard": {
+    "title": "C2 Comando y Control",
+    "subtitle": "Plataforma Profesional de Gestión de Agentes",
+    "active_agents": "Agentes Activos",
+    "pending_commands": "Comandos Pendientes",
+    "system_status": "Estado del Sistema",
+    "uptime": "Tiempo Activo",
+    "connected": "Conectados",
+    "queued": "En Cola",
+    "recent_activity": "Actividad Reciente de Comandos",
+    "no_recent_commands": "No hay comandos recientes",
+    "refresh": "Actualizar",
+    "view_all_agents": "Ver Todos los Agentes",
+    "system_overview": "Vista General del Sistema",
+    "select_agent": "Selecciona un Agente",
+    "select_agent_desc": "Elige un agente de la lista para ver detalles y ejecutar comandos",
+    "search_placeholder": "Buscar agentes..."
+  },
+  "agents": {
+    "title": "Gestión de Agentes",
+    "subtitle": "Monitorear y controlar agentes conectados",
+    "create_agent": "Crear Agente",
+    "total_agents": "Total de Agentes",
+    "active": "Activos",
+    "offline": "Desconectados",
+    "lost": "Perdidos",
+    "no_agents": "No se encontraron agentes",
+    "no_agents_desc": "Inicia un agente para verlo aquí",
+    "no_agents_filtered": "No hay agentes {status}",
+    "hostname": "Nombre del Host",
+    "ip_address": "Dirección IP",
+    "platform": "Plataforma",
+    "status": "Estado",
+    "last_seen": "Última Vez Visto",
+    "actions": "Acciones",
+    "delete_confirm": "¿Estás seguro de que quieres eliminar el agente \"{hostname}\"?"
+  },
+  "commands": {
+    "execute": "Ejecutar Comando",
+    "execute_btn": "Ejecutar",
+    "executing": "Ejecutando...",
+    "target_agent": "Agente Objetivo",
+    "command": "Comando",
+    "command_placeholder": "Ingresa el comando (ej: whoami, ipconfig, ls -la)",
+    "press_enter": "Presiona Enter o haz clic en Ejecutar",
+    "success": "Éxito",
+    "error": "Error",
+    "queued_success": "Comando en cola exitosamente. El agente lo ejecutará en el próximo latido.",
+    "execution_failed": "Error al ejecutar el comando",
+    "history": "Historial de Comandos",
+    "view_history": "Historial",
+    "no_history": "No se han ejecutado comandos aún",
+    "no_history_desc": "Ejecuta un comando para verlo aquí",
+    "executed_at": "Ejecutado En",
+    "executed_by": "Por",
+    "output": "Salida",
+    "user": "Usuario",
+    "agent": "Agente",
+    "terminal_ready": "Terminal lista. Ingresa un comando abajo."
+  },
+  "create_agent": {
+    "title": "Crear Nuevo Agente",
+    "name_label": "Nombre del Agente (Opcional)",
+    "name_placeholder": "ej: Mi Agente de PC",
+    "name_help": "Un nombre amigable para este agente",
+    "notes_label": "Notas (Opcional)",
+    "notes_placeholder": "Notas adicionales sobre este agente...",
+    "creating": "Creando...",
+    "create": "Crear Agente",
+    "success_title": "¡Agente Creado Exitosamente!",
+    "success_message": "Copia el UUID a continuación y configúralo en tu agente de PC.",
+    "uuid_label": "UUID del Agente",
+    "copy": "Copiar",
+    "next_steps": "Próximos Pasos:",
+    "step_1": "Copia el UUID de arriba",
+    "step_2": "Configúralo en tu agente de PC",
+    "step_3": "Inicia el agente - aparecerá como \"activo\" una vez conectado"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "loading": "Cargando...",
+    "never": "Nunca",
+    "just_now": "Justo ahora",
+    "minutes_ago": "hace {count} minutos",
+    "hours_ago": "hace {count} horas",
+    "days_ago": "hace {count} días",
+    "unknown": "Desconocido",
+    "system": "Sistema",
+    "copied": "¡Copiado al portapapeles!",
+    "cmd": "CMD"
+  },
+  "status": {
+    "active": "Activo",
+    "offline": "Desconectado",
+    "lost": "Perdido",
+    "pending": "Pendiente",
+    "executed": "Ejecutado",
+    "failed": "Fallido"
+  },
+  "messages": {
+    "success": "Operación completada exitosamente",
+    "error": "Ocurrió un error",
+    "not_found": "Recurso no encontrado",
+    "unauthorized": "Acceso no autorizado",
+    "validation_error": "Por favor verifica tu entrada"
+  },
+  "landing": {
+    "title": "Plataforma C2 Comando y Control",
+    "access_dashboard": "Acceder al Panel",
+    "hero": {
+      "title": "Plataforma Profesional de Comando y Control",
+      "subtitle": "Monitorea, gestiona y controla tus agentes remotos en tiempo real con seguridad y confiabilidad de nivel empresarial",
+      "cta_primary": "Comenzar",
+      "cta_secondary": "Saber Más"
+    },
+    "stats": {
+      "uptime": "Tiempo Activo",
+      "latency": "Tiempo de Respuesta",
+      "monitoring": "Monitoreo"
+    },
+    "features": {
+      "title": "Características Poderosas",
+      "subtitle": "Todo lo que necesitas para gestionar tu infraestructura remota",
+      "realtime": {
+        "title": "Monitoreo en Tiempo Real",
+        "description": "Monitorea todos tus agentes en tiempo real con actualizaciones de estado en vivo, métricas y seguimiento de actividad sin refrescar la página."
+      },
+      "execution": {
+        "title": "Ejecución Remota de Comandos",
+        "description": "Ejecuta comandos en cualquier agente conectado instantáneamente con streaming de salida en tiempo real e historial de comandos."
+      },
+      "multiagent": {
+        "title": "Gestión Multi-Agente",
+        "description": "Gestiona cientos de agentes simultáneamente con potentes filtros, búsqueda y operaciones masivas."
+      },
+      "secure": {
+        "title": "Comunicaciones Seguras",
+        "description": "Todas las comunicaciones están encriptadas y autenticadas para asegurar que tu infraestructura permanezca segura."
+      },
+      "crossplatform": {
+        "title": "Soporte Multi-Plataforma",
+        "description": "Funciona perfectamente en Windows, Linux y macOS con soporte nativo de agente para cada plataforma."
+      },
+      "professional": {
+        "title": "Listo para Empresas",
+        "description": "Construido para uso profesional con capacidades completas de registro, informes y auditoría."
+      }
+    },
+    "how_it_works": {
+      "title": "Cómo Funciona",
+      "subtitle": "Simple, poderoso y eficiente",
+      "step1": {
+        "title": "Despliega Agentes",
+        "description": "Instala el agente ligero en tus sistemas objetivo. Los agentes se registran y conectan automáticamente al servidor C2."
+      },
+      "step2": {
+        "title": "Monitorea en Tiempo Real",
+        "description": "Visualiza todos los agentes conectados en el panel unificado con actualizaciones de estado en vivo, información del sistema y registros de actividad."
+      },
+      "step3": {
+        "title": "Ejecuta Comandos",
+        "description": "Ejecuta comandos remotamente en cualquier agente con retroalimentación instantánea. Visualiza la salida en tiempo real y mantén un historial completo de comandos."
+      }
+    },
+    "tech": {
+      "title": "Construido con Tecnología Moderna",
+      "subtitle": "Impulsado por frameworks y herramientas líderes en la industria"
+    },
+    "cta": {
+      "title": "¿Listo para Comenzar?",
+      "subtitle": "Comienza a gestionar tu infraestructura remota hoy",
+      "button": "Acceder al Panel"
+    },
+    "footer": {
+      "tagline": "Comando y Control Profesional para Infraestructura Moderna",
+      "rights": "Todos los derechos reservados."
+    }
+  }
+}

@@ -117,6 +117,7 @@ Route::middleware('throttle:api')->group(function () {
 
         // Command management
         Route::post('/commands/execute', [App\Http\Controllers\Api\CommandController::class, 'execute'])->name('api.c2.commands.execute');
+        Route::get('/commands/{id}', [App\Http\Controllers\Api\CommandController::class, 'show'])->name('api.c2.commands.show');
         Route::get('/commands/{id}/status', [App\Http\Controllers\Api\CommandController::class, 'status'])->name('api.c2.commands.status');
         Route::get('/commands/recent', [App\Http\Controllers\Api\CommandController::class, 'recent'])->name('api.c2.commands.recent');
         Route::get('/agents/{uuid}/commands', [App\Http\Controllers\Api\CommandController::class, 'agentCommands'])->name('api.c2.agents.commands');

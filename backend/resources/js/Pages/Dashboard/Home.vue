@@ -1,7 +1,12 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import axios from 'axios';
+import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
+import { APP_CONFIG } from '../../config/constants';
+
+const { t } = useI18n();
 
 const props = defineProps({
     stats: {
@@ -41,11 +46,11 @@ const fetchLiveData = async () => {
     }
 };
 
-// Auto-refresh every 10 seconds
+// Auto-refresh
 let refreshInterval;
 onMounted(() => {
     fetchLiveData();
-    refreshInterval = setInterval(fetchLiveData, 10000);
+    refreshInterval = setInterval(fetchLiveData, APP_CONFIG.REFRESH_INTERVAL);
 });
 
 onUnmounted(() => {
@@ -53,28 +58,31 @@ onUnmounted(() => {
 });
 
 const formatTime = (timestamp) => {
-    if (!timestamp) return 'Never';
+    if (!timestamp) return t('common.never');
     const date = new Date(timestamp);
     return date.toLocaleString();
 };
 </script>
 
 <template>
-    <Head title="Dashboard - C2 Platform" />
+    <Head :title="t('dashboard.title')" />
 
     <div class="min-h-screen bg-gray-50">
         <!-- Header -->
-        <header class="bg-white border-b border-gray-200">
+        <header class="bg-white border-b border-gray-200 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                 <div class="flex justify-between items-center">
                     <div>
-                        <h1 class="text-2xl font-bold text-gray-900">C2 Command & Control</h1>
-                        <p class="text-sm text-gray-500 mt-1">Professional Agent Management Platform</p>
+                        <h1 class="text-2xl font-bold text-gray-900">{{ t('dashboard.title') }}</h1>
+                        <p class="text-sm text-gray-500 mt-1">{{ t('dashboard.subtitle') }}</p>
                     </div>
                     <div class="flex items-center gap-4">
-                        <span class="text-sm text-gray-600">System Uptime: {{ liveStats.uptime }}</span>
+                        <span class="text-sm text-gray-600">
+                            {{ t('dashboard.uptime') }}: {{ liveStats.uptime }}
+                        </span>
+                        <LanguageSwitcher />
                         <a href="/dashboard/agents" class="pro-btn pro-btn-primary">
-                            View All Agents
+                            {{ t('dashboard.view_all_agents') }}
                         </a>
                     </div>
                 </div>
@@ -88,7 +96,7 @@ const formatTime = (timestamp) => {
                 <!-- Active Agents -->
                 <div class="pro-card">
                     <div class="pro-card-header">
-                        <span class="pro-card-title">Active Agents</span>
+                        <span class="pro-card-title">{{ t('dashboard.active_agents') }}</span>
                         <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
@@ -96,7 +104,7 @@ const formatTime = (timestamp) => {
                     <div class="pro-card-body">
                         <div class="pro-stat">
                             <div class="pro-stat-value">{{ liveStats.agents }}</div>
-                            <div class="pro-stat-label">Connected</div>
+                            <div class="pro-stat-label">{{ t('dashboard.connected') }}</div>
                         </div>
                     </div>
                 </div>
@@ -104,7 +112,7 @@ const formatTime = (timestamp) => {
                 <!-- Pending Commands -->
                 <div class="pro-card">
                     <div class="pro-card-header">
-                        <span class="pro-card-title">Pending Commands</span>
+                        <span class="pro-card-title">{{ t('dashboard.pending_commands') }}</span>
                         <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
@@ -112,7 +120,7 @@ const formatTime = (timestamp) => {
                     <div class="pro-card-body">
                         <div class="pro-stat">
                             <div class="pro-stat-value">{{ liveStats.pending }}</div>
-                            <div class="pro-stat-label">Queued</div>
+                            <div class="pro-stat-label">{{ t('dashboard.queued') }}</div>
                         </div>
                     </div>
                 </div>
@@ -120,7 +128,7 @@ const formatTime = (timestamp) => {
                 <!-- System Status -->
                 <div class="pro-card">
                     <div class="pro-card-header">
-                        <span class="pro-card-title">System Status</span>
+                        <span class="pro-card-title">{{ t('dashboard.system_status') }}</span>
                         <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                         </svg>
@@ -128,7 +136,7 @@ const formatTime = (timestamp) => {
                     <div class="pro-card-body">
                         <div class="pro-stat">
                             <div class="pro-stat-value text-green-600">{{ liveStats.uptime }}</div>
-                            <div class="pro-stat-label">Uptime</div>
+                            <div class="pro-stat-label">{{ t('dashboard.uptime') }}</div>
                         </div>
                     </div>
                 </div>
@@ -137,33 +145,33 @@ const formatTime = (timestamp) => {
             <!-- Recent Activity -->
             <div class="pro-card">
                 <div class="pro-card-header">
-                    <span class="pro-card-title">Recent Command Activity</span>
+                    <span class="pro-card-title">{{ t('dashboard.recent_activity') }}</span>
                     <button @click="fetchLiveData" class="pro-btn pro-btn-sm pro-btn-secondary">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                         </svg>
-                        Refresh
+                        {{ t('dashboard.refresh') }}
                     </button>
                 </div>
                 <div class="pro-card-body">
                     <div v-if="recentCommands.length === 0" class="text-center py-8 text-gray-500">
-                        No recent commands
+                        {{ t('dashboard.no_recent_commands') }}
                     </div>
                     <div v-else class="overflow-x-auto">
                         <table class="pro-table">
                             <thead>
                                 <tr>
-                                    <th>Agent</th>
-                                    <th>Command</th>
-                                    <th>Status</th>
-                                    <th>Executed At</th>
-                                    <th>User</th>
+                                    <th>{{ t('commands.agent') }}</th>
+                                    <th>{{ t('commands.command') }}</th>
+                                    <th>{{ t('agents.status') }}</th>
+                                    <th>{{ t('commands.executed_at') }}</th>
+                                    <th>{{ t('commands.user') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr v-for="cmd in recentCommands" :key="cmd.id">
                                     <td>
-                                        <div class="font-medium">{{ cmd.agent?.hostname || 'Unknown' }}</div>
+                                        <div class="font-medium">{{ cmd.agent?.hostname || t('common.unknown') }}</div>
                                         <div class="text-xs text-gray-500">{{ cmd.agent?.uuid?.substring(0, 8) }}</div>
                                     </td>
                                     <td>
@@ -178,11 +186,11 @@ const formatTime = (timestamp) => {
                                                 'status-lost': cmd.status === 'pending'
                                             }"
                                         >
-                                            {{ cmd.status }}
+                                            {{ t(`status.${cmd.status}`) }}
                                         </span>
                                     </td>
                                     <td class="text-sm text-gray-600">{{ formatTime(cmd.executed_at) }}</td>
-                                    <td class="text-sm">{{ cmd.user?.username || 'System' }}</td>
+                                    <td class="text-sm">{{ cmd.user?.username || t('common.system') }}</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -21,12 +21,12 @@ pip install requests
 python c2_agent.py
 ```
 
-This will connect to the default server at `http://127.0.0.1:8001`
+This will connect to the default server at `http://127.0.0.1:8000`
 
 ### Custom Server
 
 ```bash
-python c2_agent.py http://your-server:8001
+python c2_agent.py http://your-server:8000
 ```
 
 ## Features
@@ -60,7 +60,7 @@ python c2_agent.py http://your-server:8001
 ============================================================
 C2 Agent - Professional Command & Control
 ============================================================
-[i] Server: http://127.0.0.1:8001
+[i] Server: http://127.0.0.1:8000
 [i] Starting agent...
 
 [✓] Agent registered successfully
@@ -82,7 +82,7 @@ C2 Agent - Professional Command & Control
 Edit the `SERVER_URL` in `c2_agent.py` to change the default server:
 
 ```python
-SERVER_URL = "http://127.0.0.1:8001"
+SERVER_URL = "http://127.0.0.1:8000"
 ```
 
 ## Stopping the Agent

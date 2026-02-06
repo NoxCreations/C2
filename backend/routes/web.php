@@ -20,10 +20,9 @@ use Illuminate\Foundation\Application;
 */
 
 Route::get('/', function () {
-    return Inertia::render('Portfolio/Home', [
+    return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
+        'canRegister' => false,
     ]);
 });
 
@@ -35,7 +34,11 @@ Route::middleware('guest')->group(function () {
 Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // Unified dashboard - single page for all operations
+    Route::get('/dashboard', [DashboardController::class, 'unified'])->name('dashboard');
+
+    // Legacy routes (can be removed later)
+    Route::get('/dashboard/home', [DashboardController::class, 'index'])->name('dashboard.home');
     Route::get('/dashboard/agents', [DashboardController::class, 'agents'])->name('dashboard.agents');
 });
 

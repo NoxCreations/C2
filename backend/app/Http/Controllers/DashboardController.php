@@ -53,6 +53,33 @@ class DashboardController extends Controller
     }
 
     /**
+     * Display the unified dashboard (commercial version)
+     */
+    public function unified()
+    {
+        // Update agent statuses
+        $this->updateAgentStatuses();
+
+        $agents = Agent::orderBy('last_seen_at', 'desc')->get()->map(function ($agent) {
+            return [
+                'id' => $agent->id,
+                'uuid' => $agent->uuid,
+                'hostname' => $agent->hostname,
+                'ip' => $agent->ip_address,
+                'platform' => $agent->platform,
+                'last_seen' => $agent->last_seen_at?->diffForHumans() ?? 'Never',
+                'last_seen_at' => $agent->last_seen_at,
+                'status' => $agent->status,
+                'metadata' => $agent->metadata,
+            ];
+        });
+
+        return Inertia::render('Dashboard/Unified', [
+            'agents' => $agents,
+        ]);
+    }
+
+    /**
      * Update agent statuses based on last_seen_at
      */
     private function updateAgentStatuses()

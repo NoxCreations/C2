@@ -16,6 +16,7 @@
     "dependencies": {
         "@inertiajs/vue3": "^2.3.13",
         "@vitejs/plugin-vue": "^6.0.4",
-        "vue": "^3.5.27"
+        "vue": "^3.5.27",
+        "vue-i18n": "^9.14.5"
     }
 }
