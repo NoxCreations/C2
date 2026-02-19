@@ -1,429 +1,160 @@
-# C2 Command & Control Platform
+# C2 Command & Control Platform (Portfolio Project)
 
 <div align="center">
 
-![C2 Platform](https://img.shields.io/badge/C2-Platform-purple?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-2.0.0-blue?style=for-the-badge)
+![C2 Platform](https://img.shields.io/badge/Project-Educational-blue?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Development-yellow?style=for-the-badge)
 ![Laravel](https://img.shields.io/badge/Laravel-12.x-red?style=for-the-badge&logo=laravel)
 ![Vue](https://img.shields.io/badge/Vue-3.x-green?style=for-the-badge&logo=vue.js)
-![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-Agent-blue?style=for-the-badge&logo=python)
 
-**Professional Command & Control for Modern Infrastructure**
+**A Full-Stack Implementation of a Command & Control Architecture**
 
-[Features](#-features) • [Quick Start](#-quick-start) • [Documentation](#-documentation) • [Demo](#-demo)
+[Project Goals](#-project-goals) • [Architecture](#-architecture) • [Features Implemented](#-features-implemented) • [Getting Started](#-getting-started)
 
 </div>
 
 ---
 
-## 🌟 Overview
+## Project Overview
 
-C2 Platform is a professional, enterprise-grade Command & Control system designed for managing remote agents with real-time monitoring and command execution. Built with modern web technologies, it provides a unified dashboard for complete infrastructure control.
+This is an **academic portfolio project** developed to explore and implement the concepts behind Command & Control (C2) architectures used in cybersecurity and network administration.
 
-### Why C2 Platform?
+The goal was to build a distributed system from scratch, handling real-time communication between a central server and multiple remote agents. It demonstrates full-stack development skills, including backend API design, frontend state management, and cross-platform agent implementation.
 
-- **Real-Time Monitoring** - Live agent status updates without page refreshes
-- **Unified Dashboard** - Single-page interface for all operations
-- **Professional UI** - Enterprise-ready design with smooth animations
-- **Multi-Language** - Full support for English and Spanish
-- **Cross-Platform** - Works on Windows, Linux, and macOS
-- **Secure** - Built with security best practices
+### Key Learning Outcomes
 
----
-
-## ✨ Features
-
-### 🎯 Core Capabilities
-
-- **Real-Time Agent Management**
-  - Live status monitoring (Active, Offline, Lost)
-  - Automatic status updates every 5 seconds
-  - Search and filter agents instantly
-  - Quick stats dashboard
-
-- **Remote Command Execution**
-  - Professional terminal interface
-  - Real-time command output
-  - Command history tracking
-  - Queue-based execution
-
-- **Unified Dashboard**
-  - Three-panel layout for efficiency
-  - Agent list with live search
-  - Integrated terminal
-  - System metrics and activity feed
-
-- **Multi-Language Support**
-  - English and Spanish translations
-  - Language switcher in UI
-  - Persistent language selection
-  - Easy to add more languages
-
-### 🎨 Professional UI/UX
-
-- Modern, clean design with professional aesthetics
-- Smooth animations and transitions
-- Responsive layout for all screen sizes
-- Dark-themed terminal interface
-- Live status indicators with pulse animations
-- Corporate landing page
-
-### 🔒 Security & Reliability
-
-- Secure agent-server communications
-- Status-based agent monitoring
-- Automatic reconnection handling
-- Error logging and tracking
-- 99.9% uptime target
+- **Full-Stack Architecture**: Integrating Laravel (Backend) with Vue 3 (Frontend) via Inertia.js.
+- **Real-Time Communication**: Implementing efficient polling mechanisms to track agent status without WebSockets (initially).
+- **Cross-Platform Development**: Creating a Python-based agent that runs on Windows and Linux.
+- **Security Concepts**: Handling basic authentication and command execution in a controlled environment.
 
 ---
 
-## 🚀 Quick Start
+## Features Implemented
 
-### Prerequisites
+### Dashboard (Vue 3 + Tailwind CSS)
 
-- **PHP** >= 8.2
-- **Composer**
-- **Node.js** >= 18.x
-- **npm** or **yarn**
-- **MySQL** or **PostgreSQL**
-- **Python** >= 3.7 (for agents)
+- **Reactive UI**: Built a Single Page Application (SPA) to manage state without page reloads.
+- **Live Status Tracking**: Agents automatically report status (Active, Offline, Lost) based on heartbeat intervals.
+- **Terminal Interface**: A custom-built web terminal to send commands and view output in real-time.
+- **Internationalization (i18n)**: Full support for English and Spanish to demonstrate localization skills.
 
-### Installation
+### Backend (Laravel 12)
 
-#### 1. Clone the Repository
+- **RESTful API**: Endpoints for agent registration, heartbeats, and command retrieval.
+- **Queue System**: Commands are queued and picked up by agents asynchronously.
+- **Database Design**: Normalized schema to track agents, commands, and outputs efficiently.
 
-```bash
-git clone <repository-url>
-cd cmd-ctl
-```
+### Remote Agent (Python)
 
-#### 2. Backend Setup
-
-```bash
-cd backend
-
-# Install PHP dependencies
-composer install
-
-# Install Node dependencies
-npm install
-
-# Configure environment
-cp .env.example .env
-php artisan key:generate
-
-# Configure database in .env
-# DB_CONNECTION=mysql
-# DB_DATABASE=cmd_ctl
-# DB_USERNAME=root
-# DB_PASSWORD=
-
-# Run migrations
-php artisan migrate
-
-# Build frontend assets
-npm run build
-# or for development with hot reload
-npm run dev
-
-# Start the server
-php artisan serve
-```
-
-#### 3. Agent Setup
-
-```bash
-cd agent
-
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Configure agent (optional)
-cp .env.example .env
-# Edit .env with your settings
-
-# Run the agent
-python c2_agent.py
-# or with custom server
-python c2_agent.py http://your-server:8000
-```
-
-### Access the Platform
-
-- **Landing Page**: `http://localhost:8000`
-- **Dashboard**: `http://localhost:8000/dashboard`
+- **Lightweight Client**: A standalone Python script acting as the "implant".
+- **System Interaction**: Executes shell commands and returns stdout/stderr to the server.
+- **Resilience**: Auto-reconnection logic and error handling.
 
 ---
 
-## 📖 Documentation
+## Technical Architecture
 
-### Using the Unified Dashboard
+The project follows a standard client-server model:
 
-The dashboard provides a three-panel interface for complete control:
+1.  **Agent (Python)**: Periodically polls the server for new commands (Beaconing).
+2.  **Server (Laravel)**: Queues commands and stores results in a database (MySQL/PostgreSQL).
+3.  **Frontend (Vue)**: Polls the internal API to update the UI with the latest agent status and command outputs.
 
-#### Left Panel - Agent List
-
-- Browse all connected agents
-- Search by hostname, IP, or platform
-- View quick stats (Active, Offline, Lost)
-- Click any agent to select it
-
-#### Center Panel - Terminal & Details
-
-- View selected agent information
-- Execute commands in real-time
-- See command output instantly
-- Access command history
-
-#### Right Panel - System Overview
-
-- Monitor total agents
-- View recent activity feed
-- Track system metrics
-
-### Executing Commands
-
-1. Select an agent from the left panel
-2. Type your command in the terminal input
-3. Press **Enter** or click **Execute**
-4. View real-time output in the terminal
-5. Command is queued and executed on next agent heartbeat
-
-### Agent Configuration
-
-Create a `.env` file in the `agent/` directory:
-
-```env
-# Server Configuration
-C2_SERVER_URL=http://127.0.0.1:8000
-C2_AGENT_UUID=
-
-# Timing (in seconds)
-C2_HEARTBEAT_INTERVAL=10
-C2_COMMAND_TIMEOUT=30
-
-# Language (en or es)
-C2_LANGUAGE=en
-
-# Logging
-C2_LOG_LEVEL=INFO
-```
-
-### Frontend Configuration
-
-Customize the platform in `resources/js/config/`:
-
-- **theme.js** - Colors, typography, spacing, shadows
-- **constants.js** - Timeouts, intervals, API endpoints
-
----
-
-## 🎨 Customization
-
-### Adding New Languages
-
-1. Create translation file: `resources/js/i18n/locales/{locale}.json`
-2. Add backend translations: `lang/{locale}/app.php`
-3. Update supported languages in `constants.js`
-4. Add to language switcher component
-
-### Theming
-
-Edit `resources/js/config/theme.js` to customize:
-
-- Color palette
-- Typography (fonts, sizes, weights)
-- Spacing system
-- Border radius
-- Shadows and transitions
-- Breakpoints
-
----
-
-## 🏗️ Architecture
-
-### Technology Stack
+### Tech Stack
 
 - **Backend**: Laravel 12.x (PHP 8.2+)
-- **Frontend**: Vue 3 + Inertia.js
-- **Styling**: Tailwind CSS + Custom CSS
+- **Frontend**: Vue 3 (Composition API) + Inertia.js
+- **Styling**: Tailwind CSS
 - **Database**: MySQL / PostgreSQL
-- **Agent**: Python 3.7+
-- **Real-Time**: Auto-polling (5s intervals)
+- **Agent**: Python 3.7+ (Requests lib)
 
-### Project Structure
+**Project Structure:**
 
 ```
 cmd-ctl/
-├── agent/                    # Python agent
-│   ├── config.py            # Agent configuration
-│   ├── c2_agent.py          # Main agent script
-│   └── .env.example         # Configuration template
+├── agent/                    # Python client (The "Bot")
+│   ├── c2_agent.py          # Main execution loop
+│   └── config.py            # Configuration logic
 │
-└── backend/                 # Laravel backend
-    ├── app/
-    │   ├── Http/Controllers/
-    │   └── Models/
-    ├── resources/
-    │   ├── css/
-    │   │   ├── landing.css      # Landing page styles
-    │   │   ├── dashboard.css    # Dashboard styles
-    │   │   └── professional.css # Base theme
-    │   └── js/
-    │       ├── Pages/
-    │       │   ├── Welcome.vue      # Corporate landing
-    │       │   └── Dashboard/
-    │       │       └── Unified.vue  # Main dashboard
-    │       ├── Components/
-    │       │   ├── LanguageSwitcher.vue
-    │       │   └── UI/
-    │       ├── composables/
-    │       │   ├── useRealtime.js   # Real-time updates
-    │       │   └── useToast.js      # Notifications
-    │       ├── config/
-    │       │   ├── theme.js         # Theme config
-    │       │   └── constants.js     # App constants
-    │       └── i18n/
-    │           └── locales/
-    │               ├── en.json
-    │               └── es.json
-    └── routes/
-        ├── api.php
-        └── web.php
+└── backend/                 # C2 Server
+    ├── app/Http/Controllers # API & Web Controllers
+    ├── resources/js         # Vue Pages & Components
+    └── routes/              # API & Web Routes
 ```
 
 ---
 
-## 🔧 Development
+## Getting Started
 
-### Running in Development Mode
+To run this project locally for testing or evaluation:
+
+### Prerequisites
+
+- **PHP** >= 8.2 & **Composer**
+- **Node.js** >= 18.x & **NPM**
+- **Python** >= 3.7
+- **Database** (MySQL or SQLite)
+
+### 1. Backend Setup
 
 ```bash
-# Terminal 1 - Frontend (with hot reload)
-npm run dev
+git clone <repository-url>
+cd cmd-ctl/backend
 
-# Terminal 2 - Backend
-php artisan serve
+# Install dependencies
+composer install
+npm install
+
+# Setup environment
+cp .env.example .env
+php artisan key:generate
+# (Configure your DB in .env)
+
+# Run migrations (create tables)
+php artisan migrate
+
+# Start Development Server
+npm run dev      # Terminal 1 (Vite)
+php artisan serve # Terminal 2 (Laravel)
 ```
 
-### Building for Production
+### 2. Agent Connection
+
+Open a new terminal to simulate a remote computer:
 
 ```bash
-npm run build
+cd ../agent
+pip install -r requirements.txt
+
+# Start the agent (points to localhost by default)
+python c2_agent.py
 ```
 
-### Code Style
-
-- **PHP**: PSR-12 coding standard
-- **JavaScript**: ESLint with Vue 3 recommended rules
-- **CSS**: BEM methodology with utility classes
+Visit `http://localhost:8000` to see the agent pop up in the dashboard!
 
 ---
 
-## 📊 API Documentation
+## 🔮 Future Improvements
 
-### Agent Endpoints
+Since this is a learning project, there are several areas I plan to improve:
 
-| Method | Endpoint                                     | Description           |
-| ------ | -------------------------------------------- | --------------------- |
-| POST   | `/api/c2/agents/register`                    | Register new agent    |
-| POST   | `/api/c2/agents/{uuid}/heartbeat`            | Send heartbeat        |
-| GET    | `/api/c2/agents/{uuid}/commands`             | Get pending commands  |
-| POST   | `/api/c2/agents/{uuid}/commands/{id}/result` | Submit command result |
-
-### Dashboard Endpoints
-
-| Method | Endpoint                   | Description           |
-| ------ | -------------------------- | --------------------- |
-| GET    | `/api/c2/agents`           | List all agents       |
-| POST   | `/api/c2/agents/create`    | Create agent manually |
-| POST   | `/api/c2/commands/execute` | Execute command       |
-| GET    | `/api/c2/commands/recent`  | Get recent commands   |
+- [ ] **WebSockets**: Replace polling with Pusher/Reverb for true real-time events.
+- [ ] **Encryption**: Implement E2E encryption for command payloads.
+- [ ] **Docker**: Containerize the entire stack for easier deployment.
+- [ ] **File Transfer**: Add ability to upload/download files to agents.
 
 ---
 
-## 🎯 Roadmap
+## Educational Disclaimer
 
-### Current Version (2.0.0)
-
-- ✅ Corporate landing page
-- ✅ Unified real-time dashboard
-- ✅ Multi-language support (EN/ES)
-- ✅ Professional UI/UX
-- ✅ Real-time polling updates
-
-### Planned Features
-
-- [ ] WebSocket support for instant updates
-- [ ] Command autocomplete
-- [ ] Terminal command history (up/down arrows)
-- [ ] Bulk command execution
-- [ ] Agent grouping and tagging
-- [ ] Advanced filtering and search
-- [ ] Export reports (PDF, CSV)
-- [ ] Dark mode toggle
-- [ ] Keyboard shortcuts (Ctrl+K, etc.)
-- [ ] Role-based access control (RBAC)
-- [ ] Audit logging
-- [ ] Performance metrics dashboard
-
----
-
-## ⚠️ Security Notice
-
-> **Important**: This platform is designed for authorized infrastructure management only.
->
-> - Commands execute with agent privileges
-> - Use only in controlled environments
-> - Do not expose to the internet without proper security
-> - Implement authentication and authorization for production
-> - Regular security audits recommended
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- Built with [Laravel](https://laravel.com/)
-- Frontend powered by [Vue 3](https://vuejs.org/) and [Inertia.js](https://inertiajs.com/)
-- Styled with [Tailwind CSS](https://tailwindcss.com/)
-- Icons from [Heroicons](https://heroicons.com/)
-- Fonts from [Google Fonts](https://fonts.google.com/) (Inter, Fira Code)
-
----
-
-## 📧 Support
-
-For support, questions, or feature requests:
-
-- Open an issue in the repository
-- Check the documentation
-- Review the walkthrough guide
+**This tool is for educational purposes only.** It is designed to demonstrate programming concepts and system architecture. It effectively acts as a remote administration tool (RAT) and should **never** be used on systems without explicit permission.
 
 ---
 
 <div align="center">
 
-**Made with ❤️ for professional infrastructure management**
-
-[⬆ Back to Top](#c2-command--control-platform)
+**Developed by Gerijacki**
 
 </div>
