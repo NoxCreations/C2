@@ -136,13 +136,12 @@ Visit `http://localhost:8000` to see the agent pop up in the dashboard!
 
 ---
 
-## 🔮 Future Improvements
+## Future Improvements
 
 Since this is a learning project, there are several areas I plan to improve:
 
 - [ ] **WebSockets**: Replace polling with Pusher/Reverb for true real-time events.
 - [ ] **Encryption**: Implement E2E encryption for command payloads.
-- [ ] **Docker**: Containerize the entire stack for easier deployment.
 - [ ] **File Transfer**: Add ability to upload/download files to agents.
 
 ---
