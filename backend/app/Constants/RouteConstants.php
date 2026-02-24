@@ -52,32 +52,6 @@ class RouteConstants
 
     const USERS_ADMIN_CHECK = '/users/is_admin';
 
-    // Error Routes
-    const ERRORS = '/errors';
-
-    const ERROR_DETAIL = '/errors/{id}';
-
-    const ERROR_CREATE = '/errors';
-
-    const ERROR_UPDATE = '/errors/{id}';
-
-    const ERROR_PATCH = '/errors/{id}';
-
-    const ERROR_DELETE = '/errors/{id}';
-
-    // Post Routes
-    const POSTS = '/posts';
-
-    const POST_DETAIL = '/posts/{id}';
-
-    const POST_CREATE = '/posts';
-
-    const POST_UPADTE = '/posts/{id}';
-
-    const POST_PATCH = '/posts/{id}';
-
-    const POST_DELETE = '/posts/{id}';
-
     // Agent Routes
 
     const AGENT_REGISTER = '/agent/register';
