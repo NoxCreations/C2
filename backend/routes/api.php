@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Route;
 
 // v1 routes
 Route::group([], function () {
-
     // C2 Agent API Routes
     Route::prefix('c2')->group(function () {
         // Agent registration and heartbeat (no auth required for agent operations)
