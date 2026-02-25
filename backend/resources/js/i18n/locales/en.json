@@ -41,7 +41,9 @@
     "status": "Status",
     "last_seen": "Last Seen",
     "actions": "Actions",
-    "delete_confirm": "Are you sure you want to delete agent \"{hostname}\"?"
+    "delete_confirm": "Are you sure you want to delete agent \"{hostname}\"?",
+    "delete_success": "Agent deleted successfully",
+    "delete_error": "Failed to delete agent"
   },
   "commands": {
     "execute": "Execute Command",
@@ -64,7 +66,10 @@
     "output": "Output",
     "user": "User",
     "agent": "Agent",
-    "terminal_ready": "Terminal ready. Enter a command below."
+    "terminal_ready": "Terminal ready. Enter a command below.",
+    "upload_to_agent": "Upload to Agent",
+    "download_from_agent": "Download from Agent",
+    "file_upload_success": "File uploaded successfully. Agent will download it shortly."
   },
   "create_agent": {
     "title": "Create New Agent",
@@ -91,6 +96,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "loading": "Loading...",
+    "refresh": "Refresh",
     "never": "Never",
     "just_now": "Just now",
     "minutes_ago": "{count} minutes ago",

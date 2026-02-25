@@ -136,11 +136,13 @@ class AgentController extends Controller
         $validated = $request->validate([
             'output' => 'required|string',
             'status' => 'required|in:executed,failed',
+            'is_encrypted' => 'nullable|boolean',
         ]);
 
         $command->update([
             'output' => $validated['output'],
             'status' => $validated['status'],
+            'is_encrypted' => $validated['is_encrypted'] ?? false,
             'executed_at' => now(),
         ]);
 

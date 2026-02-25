@@ -15,6 +15,7 @@ class Command extends Model
         'command',
         'output',
         'status',
+        'is_encrypted',
         'sent_at',
         'executed_at',
     ];

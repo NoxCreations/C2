@@ -38,10 +38,11 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'ziggy' => fn () => [
+            'ziggy' => fn() => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
+            'c2_encryption_key' => $request->user() ? env('C2_ENCRYPTION_KEY') : null,
         ];
     }
 }

@@ -41,7 +41,9 @@
     "status": "Estado",
     "last_seen": "Última Vez Visto",
     "actions": "Acciones",
-    "delete_confirm": "¿Estás seguro de que quieres eliminar el agente \"{hostname}\"?"
+    "delete_confirm": "¿Estás seguro de que quieres eliminar el agente \"{hostname}\"?",
+    "delete_success": "Agente eliminado exitosamente",
+    "delete_error": "Error al eliminar el agente"
   },
   "commands": {
     "execute": "Ejecutar Comando",
@@ -99,7 +101,8 @@
     "unknown": "Desconocido",
     "system": "Sistema",
     "copied": "¡Copiado al portapapeles!",
-    "cmd": "CMD"
+    "cmd": "CMD",
+    "refresh": "Actualizar"
   },
   "status": {
     "active": "Activo",
