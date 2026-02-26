@@ -4,15 +4,16 @@ import { ref, computed, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import axios from "axios";
 import LanguageSwitcher from "../../Components/LanguageSwitcher.vue";
-import FileExplorer from "../../Components/FileExplorer.vue";
 import { useRealtime } from "../../composables/useRealtime";
 import { useToast } from "../../composables/useToast";
 import { useEncryption } from "../../composables/useEncryption";
+import { useCommandPoller } from "../../composables/useCommandPoller";
 import { APP_CONFIG } from "../../config/constants";
 
 const { t } = useI18n();
 const { showToast } = useToast();
 const { encrypt, decrypt, isEncryptionEnabled } = useEncryption();
+const commandPoller = useCommandPoller();
 
 const props = defineProps({
     agents: {
@@ -22,7 +23,6 @@ const props = defineProps({
 });
 
 // State
-const activeTab = ref("terminal"); // 'terminal' or 'explorer'
 const selectedAgent = ref(null);
 const searchQuery = ref("");
 const commandInput = ref("");
@@ -83,6 +83,7 @@ const recentActivity = ref([]);
 
 // Methods
 const selectAgent = (agent) => {
+    commandPoller.cancel(); // stop any poll from the previous agent
     selectedAgent.value = agent;
     commandHistory.value = [];
     terminalOutput.value = [];
@@ -106,7 +107,13 @@ const loadAgentCommands = async (uuid) => {
 
                     if (!alreadyDisplayed) {
                         let displayedOutput = cmd.output;
+                        let displayedCommand = cmd.command;
                         if (cmd.is_encrypted) {
+                            try {
+                                displayedCommand = await decrypt(cmd.command);
+                            } catch {
+                                displayedCommand = "[encrypted command]";
+                            }
                             try {
                                 displayedOutput = await decrypt(cmd.output);
                             } catch (e) {
@@ -116,7 +123,7 @@ const loadAgentCommands = async (uuid) => {
 
                         terminalOutput.value.push({
                             type: "command",
-                            content: cmd.command,
+                            content: displayedCommand,
                             timestamp: new Date(cmd.created_at),
                             commandId: cmd.id,
                         });
@@ -248,85 +255,38 @@ const requestFileDownload = () => {
     }
 };
 
-// Poll for command execution result
-const pollCommandResult = (commandId, agentUuid, attempts = 0) => {
-    const maxAttempts = 30; // 30 seconds max
+// Poll for command execution result — uses useCommandPoller (exponential backoff, no 429s)
+const pollCommandResult = (commandId, agentUuid) => {
+    commandPoller.poll(commandId, {
+        decrypt: isEncryptionEnabled ? decrypt : null,
+        onComplete: (cmd) => {
+            const output = cmd.output || "Command executed successfully (no output)";
 
-    if (attempts >= maxAttempts) {
-        terminalOutput.value.push({
-            type: "error",
-            content: "Command execution timeout - agent may be offline",
-            timestamp: new Date(),
-        });
-        return;
-    }
+            terminalOutput.value.push({
+                type: cmd.status === "executed" ? "result" : "error",
+                content: output,
+                timestamp: new Date(),
+                commandId: cmd.id,
+            });
 
-    setTimeout(async () => {
-        try {
-            const response = await axios.get(`/api/c2/commands/${commandId}`);
-
-            if (response.data.success && response.data.command) {
-                const cmd = response.data.command;
-
-                if (cmd.status === "executed") {
-                    // Command completed - show result
-                    let displayedOutput = cmd.output || "Command executed successfully (no output)";
-                    if (cmd.is_encrypted) {
-                        try {
-                            const decrypted = await decrypt(cmd.output);
-                            if (decrypted.startsWith('[Decryption Error')) {
-                                throw new Error(decrypted);
-                            }
-                            displayedOutput = decrypted;
-                        } catch (e) {
-                            console.warn("Decryption failed for command result:", e);
-                            displayedOutput = `[Decryption Error: Check encryption keys] ${cmd.output}`;
-                        }
-                    }
-
-                    terminalOutput.value.push({
-                        type: "result",
-                        content: displayedOutput,
-                        timestamp: new Date(),
-                        commandId: cmd.id,
-                    });
-
-                    // Auto-download check: If this was an UPLOAD_FILE command, trigger download
-                    if (cmd.command.startsWith("UPLOAD_FILE ")) {
-                        const match = displayedOutput.match(/\(([a-f0-9-]{36})\)/);
-                        if (match && match[1]) {
-                            const fileUuid = match[1];
-                            setTimeout(() => {
-                                window.open(`/api/c2/agents/files/download/${fileUuid}`, '_blank');
-                            }, 500);
-                        }
-                    }
-
-                    // Reload command history
-                    loadAgentCommands(agentUuid);
-                } else if (cmd.status === "failed") {
-                    terminalOutput.value.push({
-                        type: "error",
-                        content: cmd.output || "Command execution failed",
-                        timestamp: new Date(),
-                        commandId: cmd.id,
-                    });
-                } else {
-                    // Still pending - poll again
-                    pollCommandResult(commandId, agentUuid, attempts + 1);
+            // Auto-download: if this was an UPLOAD_FILE command, open the file link
+            if (cmd.status === "executed" && cmd.command?.startsWith("UPLOAD_FILE ")) {
+                const match = output.match(/\(([a-f0-9-]{36})\)/);
+                if (match?.[1]) {
+                    setTimeout(() => window.open(`/api/c2/files/download/${match[1]}`, "_blank"), 500);
                 }
             }
-        } catch (error) {
-            console.error("Error polling command result:", error);
-            if (error.response && error.response.status === 429) {
-                // Rate limited, wait longer
-                setTimeout(() => pollCommandResult(commandId, agentUuid, attempts + 1), 3000);
-            } else {
-                // Continue polling on other errors
-                pollCommandResult(commandId, agentUuid, attempts + 1);
-            }
-        }
-    }, 2000); // Poll every 2 seconds instead of 1
+
+            loadAgentCommands(agentUuid);
+        },
+        onError: (msg) => {
+            terminalOutput.value.push({
+                type: "error",
+                content: msg,
+                timestamp: new Date(),
+            });
+        },
+    });
 };
 
 const handleKeyPress = (event) => {
@@ -388,12 +348,24 @@ watch(
     { immediate: true },
 );
 
-// Load recent activity
+// Load recent activity — decrypt encrypted command text so the panel shows readable commands
 const loadRecentActivity = async () => {
     try {
         const response = await axios.get("/api/c2/commands/recent");
         if (response.data.success) {
-            recentActivity.value = response.data.commands.slice(0, 10);
+            const commands = response.data.commands.slice(0, 10);
+            if (isEncryptionEnabled) {
+                for (const cmd of commands) {
+                    if (cmd.is_encrypted) {
+                        try {
+                            cmd.command = await decrypt(cmd.command);
+                        } catch {
+                            cmd.command = "[encrypted]";
+                        }
+                    }
+                }
+            }
+            recentActivity.value = commands;
         }
     } catch (error) {
         console.error("Error loading activity:", error);
@@ -481,9 +453,7 @@ onMounted(() => {
                     <input
                         v-model="searchQuery"
                         type="text"
-                        :placeholder="
-                            t('agents.search_placeholder') || 'Search agents...'
-                        "
+                        placeholder="Search agents..."
                         class="agent-search"
                     />
 
@@ -675,36 +645,12 @@ onMounted(() => {
                             </div>
                         </div>
                         <div class="info-item flex items-end justify-end">
-                            <div class="flex bg-gray-100 p-1 rounded-lg">
-                                <button
-                                    @click="activeTab = 'terminal'"
-                                    :class="{
-                                        'bg-white shadow-sm': activeTab === 'terminal',
-                                        'text-gray-500 hover:text-gray-700':
-                                            activeTab !== 'terminal',
-                                    }"
-                                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-all"
-                                >
-                                    Terminal
-                                </button>
-                                <button
-                                    @click="activeTab = 'explorer'"
-                                    :class="{
-                                        'bg-white shadow-sm': activeTab === 'explorer',
-                                        'text-gray-500 hover:text-gray-700':
-                                            activeTab !== 'explorer',
-                                    }"
-                                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-all"
-                                >
-                                    Explorer
-                                </button>
-                            </div>
+                            <span class="text-xs text-gray-400 font-mono">{{ selectedAgent.platform }}</span>
                         </div>
                     </div>
 
                     <!-- Terminal -->
-                    <!-- Terminal Content -->
-                    <div v-show="activeTab === 'terminal'" class="flex-grow flex flex-col overflow-hidden">
+                    <div class="flex-grow flex flex-col overflow-hidden">
                         <div class="terminal-container" ref="terminalScroll">
                             <div class="terminal-output">
                                 <div
@@ -813,15 +759,6 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- File Explorer Content -->
-                    <div v-if="activeTab === 'explorer'" class="flex-grow p-4 overflow-hidden">
-                        <FileExplorer 
-                            :agent="selectedAgent" 
-                            :isEncryptionEnabled="isEncryptionEnabled"
-                            :encrypt="encrypt"
-                            :decrypt="decrypt"
-                        />
-                    </div>
                 </template>
             </div>
 

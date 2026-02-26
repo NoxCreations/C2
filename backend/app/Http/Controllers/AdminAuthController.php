@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -24,8 +25,12 @@ class AdminAuthController extends Controller
             'password' => 'required',
         ]);
 
-        if (Auth::attempt($credentials, $request->remember)) {
+        if (Auth::attempt(array_merge($credentials, ['status' => User::STATUS_ACTIVE]), $request->remember)) {
             $request->session()->regenerate();
+
+            if (Auth::user()->isAdmin()) {
+                $request->session()->put('admin_authenticated', true);
+            }
 
             return redirect()->intended(route('dashboard'));
         }
@@ -39,6 +44,7 @@ class AdminAuthController extends Controller
     {
         Auth::logout();
 
+        $request->session()->forget('admin_authenticated');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

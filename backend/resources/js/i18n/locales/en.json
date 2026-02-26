@@ -105,7 +105,8 @@
     "unknown": "Unknown",
     "system": "System",
     "copied": "Copied to clipboard!",
-    "cmd": "CMD"
+    "cmd": "CMD",
+    "back": "Back"
   },
   "status": {
     "active": "Active",
@@ -114,6 +115,36 @@
     "pending": "Pending",
     "executed": "Executed",
     "failed": "Failed"
+  },
+  "explorer": {
+    "root": "Root",
+    "new_folder": "New Folder",
+    "folder_name_placeholder": "Folder name...",
+    "path_placeholder": "Type a path and press Enter...",
+    "copy_path_btn": "Copy current path",
+    "col_name": "Name",
+    "col_size": "Size",
+    "col_modified": "Modified",
+    "col_actions": "Actions",
+    "waiting_agent": "Waiting for agent...",
+    "empty_dir": "Empty directory",
+    "ctx_open": "Open",
+    "preview": "Preview",
+    "download": "Download",
+    "copy_path": "Copy Path",
+    "rename": "Rename",
+    "delete": "Delete",
+    "path_copied": "Path copied to clipboard",
+    "rename_success": "Renamed successfully",
+    "delete_success": "Deleted successfully",
+    "delete_confirm": "Delete \"{name}\"? This cannot be undone.",
+    "folder_created": "Folder created",
+    "action_failed": "Action failed on agent",
+    "download_ready": "File ready — downloading now",
+    "preview_too_large": "File too large to preview (max 512 KB)",
+    "loading_preview": "Reading file from agent...",
+    "preview_error": "Could not read file",
+    "preview_hint": "Double-click a file to preview • Esc to close"
   },
   "messages": {
     "success": "Operation completed successfully",

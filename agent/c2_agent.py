@@ -85,6 +85,27 @@ class C2Agent:
         except Exception as e:
             return {'error': str(e)}
     
+    def _persist_uuid(self, env_file='.env'):
+        """Save the agent UUID to the .env file so it survives restarts."""
+        try:
+            lines = []
+            if os.path.exists(env_file):
+                with open(env_file, 'r') as f:
+                    lines = f.readlines()
+
+            uuid_line = f'C2_AGENT_UUID={self.agent_uuid}\n'
+            for i, line in enumerate(lines):
+                if line.startswith('C2_AGENT_UUID='):
+                    lines[i] = uuid_line
+                    break
+            else:
+                lines.append(uuid_line)
+
+            with open(env_file, 'w') as f:
+                f.writelines(lines)
+        except Exception as e:
+            print(f"[!] Could not persist UUID to {env_file}: {e}")
+
     def register(self):
         """Register agent with C2 server"""
         try:
@@ -96,16 +117,22 @@ class C2Agent:
                 'architecture': self.architecture,
                 'metadata': self.get_metadata(),
             }
-            
+
             response = requests.post(
                 f"{self.server_url}/api/c2/agents/register",
                 json=payload,
                 timeout=10
             )
-            
+
             if response.status_code == 200:
                 data = response.json()
+                # Server may return a UUID (e.g. if it was assigned server-side)
+                server_uuid = data.get('agent', {}).get('uuid')
+                if server_uuid:
+                    self.agent_uuid = server_uuid
                 self.registered = True
+                # Persist UUID so the next run reconnects to the same agent record
+                self._persist_uuid()
                 print(f"[✓] Agent registered successfully")
                 print(f"[i] UUID: {self.agent_uuid}")
                 print(f"[i] Hostname: {self.hostname}")
@@ -115,7 +142,7 @@ class C2Agent:
                 print(f"[✗] Registration failed: {response.status_code}")
                 print(f"[i] Response: {response.text}")
                 return False
-                
+
         except Exception as e:
             print(f"[✗] Registration error: {e}")
             return False
@@ -457,18 +484,20 @@ class C2Agent:
 
 def main():
     """Main entry point"""
-    # Load configuration from .env file
+    # Load .env FIRST so all os.getenv() calls below pick up the saved values
     AgentConfig.load_from_file('.env')
-    
-    SERVER_URL = os.getenv("C2_SERVER_URL")
+
+    SERVER_URL     = os.getenv("C2_SERVER_URL")
     ENCRYPTION_KEY = os.getenv("C2_ENCRYPTION_KEY")
-    
-    # Check for custom server URL (override)
+    # Read UUID AFTER load_from_file — AgentConfig.AGENT_UUID is a stale class-level
+    # attribute evaluated at import time, so we must use os.getenv directly here.
+    AGENT_UUID     = os.getenv("C2_AGENT_UUID")
+
+    # CLI argument overrides the server URL
     if len(sys.argv) > 1:
         SERVER_URL = sys.argv[1]
-    
-    # Create and run agent
-    agent = C2Agent(SERVER_URL, encryption_key=ENCRYPTION_KEY)
+
+    agent = C2Agent(SERVER_URL, agent_uuid=AGENT_UUID, encryption_key=ENCRYPTION_KEY)
     agent.run()
 
 

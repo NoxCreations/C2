@@ -42,10 +42,20 @@ class AgentController extends Controller
             ]
         );
 
+        // Cancel any commands that were pending from a previous session.
+        // They are stale and the agent would not know their context anymore.
+        $cancelled = $agent->commands()
+            ->whereIn('status', ['pending', 'sent'])
+            ->update([
+                'status' => 'failed',
+                'output' => 'Cancelled: agent re-registered (session ended).',
+            ]);
+
         return response()->json([
             'success' => true,
             'agent' => $agent,
             'message' => 'Agent registered successfully',
+            'cancelled_commands' => $cancelled,
         ], 200);
     }
 
@@ -98,7 +108,17 @@ class AgentController extends Controller
             'status' => 'active',
         ]);
 
-        // Get pending commands for this agent
+        // Return pending commands created in the last 15 minutes only.
+        // Older ones are considered stale (e.g. leftover from a crashed session)
+        // and are silently expired here so the agent never executes ghost commands.
+        $agent->commands()
+            ->whereIn('status', ['pending', 'sent'])
+            ->where('created_at', '<', now()->subMinutes(15))
+            ->update([
+                'status' => 'failed',
+                'output' => 'Expired: command was pending for more than 15 minutes.',
+            ]);
+
         $pendingCommands = $agent->commands()
             ->whereIn('status', ['pending', 'sent'])
             ->orderBy('created_at', 'asc')

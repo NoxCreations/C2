@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\SetupController;
 use App\Http\Middleware\AdminAuth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,7 +26,7 @@ Route::get('/', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('login', [AdminAuthController::class, 'login']);
+    Route::post('login', [AdminAuthController::class, 'login'])->middleware('throttle:6,1');
 });
 
 Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
@@ -38,7 +37,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
-Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit')->middleware('throttle:6,1');
 
 Route::middleware([AdminAuth::class])->group(function () {
 
