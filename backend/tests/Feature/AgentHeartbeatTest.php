@@ -3,44 +3,117 @@
 namespace Tests\Feature;
 
 use App\Models\Agent;
-use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Hash;
+use App\Models\Command;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AgentHeartbeatTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
-    protected $token;
-
-    protected function setUp(): void
+    public function test_updates_last_seen_at_and_sets_active(): void
     {
-        parent::setUp();
+        $agent = Agent::factory()->create([
+            'last_seen_at' => now()->subHour(),
+            'status' => 'lost',
+        ]);
 
-        $user = User::factory()->create(['password' => Hash::make('password123')]);
-        $this->token = $user->createToken('auth_token')->plainTextToken;
+        $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat")
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $fresh = $agent->fresh();
+        $this->assertEquals('active', $fresh->status);
+        $this->assertEqualsWithDelta(now()->timestamp, $fresh->last_seen_at->timestamp, 3);
     }
 
-    /** @test */
-    public function it_can_get_last_seen_timestamp_as_heartbeat()
+    public function test_returns_pending_and_sent_commands(): void
     {
-        $agent = Agent::factory()->create(['last_seen_at' => now()]);
+        $agent = Agent::factory()->create();
+        $pending = Command::factory()->create(['agent_id' => $agent->id, 'status' => 'pending']);
+        $sent = Command::factory()->create(['agent_id' => $agent->id, 'status' => 'sent']);
+        Command::factory()->create(['agent_id' => $agent->id, 'status' => 'executed']);
+        Command::factory()->create(['agent_id' => $agent->id, 'status' => 'failed']);
 
-        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
-            ->getJson(route('agent.heartbeats', ['uuid' => $agent->uuid]));
+        $response = $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat");
 
-        $response->assertStatus(200)
-            ->assertJsonFragment(['uuid' => $agent->uuid])
-            ->assertJsonStructure(['data' => ['uuid', 'last_seen_at']]);
+        $response->assertStatus(200);
+        $ids = collect($response->json('commands'))->pluck('id')->toArray();
+        $this->assertContains($pending->id, $ids);
+        $this->assertContains($sent->id, $ids);
+        $this->assertCount(2, $ids);
     }
 
-    /** @test */
-    public function it_returns_404_if_agent_not_found()
+    public function test_expires_commands_older_than_15_minutes(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
-            ->getJson(route('agent.heartbeats', ['uuid' => 'non-existent']));
+        $agent = Agent::factory()->create();
+        $stale = Command::factory()->create([
+            'agent_id' => $agent->id,
+            'status' => 'pending',
+            'created_at' => now()->subMinutes(20),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+        $fresh = Command::factory()->create(['agent_id' => $agent->id, 'status' => 'pending']);
 
-        $response->assertStatus(404);
+        $response = $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat");
+
+        $ids = collect($response->json('commands'))->pluck('id')->toArray();
+        $this->assertNotContains($stale->id, $ids);
+        $this->assertContains($fresh->id, $ids);
+        $this->assertEquals('failed', $stale->fresh()->status);
+        $this->assertStringContainsString('Expired', $stale->fresh()->output);
+    }
+
+    public function test_does_not_expire_commands_within_15_minutes(): void
+    {
+        $agent = Agent::factory()->create();
+        $recent = Command::factory()->create([
+            'agent_id' => $agent->id,
+            'status' => 'pending',
+            'created_at' => now()->subMinutes(10),
+        ]);
+
+        $response = $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat");
+
+        $ids = collect($response->json('commands'))->pluck('id')->toArray();
+        $this->assertContains($recent->id, $ids);
+        $this->assertEquals('pending', $recent->fresh()->status);
+    }
+
+    public function test_returns_404_for_unknown_agent(): void
+    {
+        $this->postJson('/api/c2/agents/00000000-0000-0000-0000-000000000000/heartbeat')
+            ->assertStatus(404)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_returns_commands_ordered_oldest_first(): void
+    {
+        $agent = Agent::factory()->create();
+        $second = Command::factory()->create([
+            'agent_id' => $agent->id,
+            'status' => 'pending',
+            'created_at' => now()->subSeconds(5),
+        ]);
+        $first = Command::factory()->create([
+            'agent_id' => $agent->id,
+            'status' => 'pending',
+            'created_at' => now()->subSeconds(10),
+        ]);
+
+        $response = $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat");
+
+        $ids = collect($response->json('commands'))->pluck('id')->toArray();
+        $this->assertEquals([$first->id, $second->id], $ids);
+    }
+
+    public function test_returns_empty_commands_when_none_pending(): void
+    {
+        $agent = Agent::factory()->create();
+        Command::factory()->create(['agent_id' => $agent->id, 'status' => 'executed']);
+
+        $response = $this->postJson("/api/c2/agents/{$agent->uuid}/heartbeat");
+
+        $response->assertStatus(200)->assertJsonCount(0, 'commands');
     }
 }

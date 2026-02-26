@@ -17,6 +17,7 @@ class CommandController extends Controller
         $validated = $request->validate([
             'agent_uuid' => 'required|string|uuid',
             'command' => 'required|string',
+            'is_encrypted' => 'nullable|boolean',
         ]);
 
         $agent = Agent::where('uuid', $validated['agent_uuid'])->first();
@@ -32,6 +33,7 @@ class CommandController extends Controller
             'agent_id' => $agent->id,
             'user_id' => auth()->id() ?? null, // Allow null for testing
             'command' => $validated['command'],
+            'is_encrypted' => $validated['is_encrypted'] ?? false,
             'status' => 'pending',
         ]);
 

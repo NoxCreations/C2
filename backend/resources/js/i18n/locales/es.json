@@ -41,7 +41,9 @@
     "status": "Estado",
     "last_seen": "Última Vez Visto",
     "actions": "Acciones",
-    "delete_confirm": "¿Estás seguro de que quieres eliminar el agente \"{hostname}\"?"
+    "delete_confirm": "¿Estás seguro de que quieres eliminar el agente \"{hostname}\"?",
+    "delete_success": "Agente eliminado exitosamente",
+    "delete_error": "Error al eliminar el agente"
   },
   "commands": {
     "execute": "Ejecutar Comando",
@@ -99,7 +101,9 @@
     "unknown": "Desconocido",
     "system": "Sistema",
     "copied": "¡Copiado al portapapeles!",
-    "cmd": "CMD"
+    "cmd": "CMD",
+    "refresh": "Actualizar",
+    "back": "Atrás"
   },
   "status": {
     "active": "Activo",
@@ -108,6 +112,36 @@
     "pending": "Pendiente",
     "executed": "Ejecutado",
     "failed": "Fallido"
+  },
+  "explorer": {
+    "root": "Raíz",
+    "new_folder": "Nueva Carpeta",
+    "folder_name_placeholder": "Nombre de carpeta...",
+    "path_placeholder": "Escribe una ruta y presiona Enter...",
+    "copy_path_btn": "Copiar ruta actual",
+    "col_name": "Nombre",
+    "col_size": "Tamaño",
+    "col_modified": "Modificado",
+    "col_actions": "Acciones",
+    "waiting_agent": "Esperando al agente...",
+    "empty_dir": "Directorio vacío",
+    "ctx_open": "Abrir",
+    "preview": "Vista Previa",
+    "download": "Descargar",
+    "copy_path": "Copiar Ruta",
+    "rename": "Renombrar",
+    "delete": "Eliminar",
+    "path_copied": "Ruta copiada al portapapeles",
+    "rename_success": "Renombrado exitosamente",
+    "delete_success": "Eliminado exitosamente",
+    "delete_confirm": "¿Eliminar \"{name}\"? Esta acción no se puede deshacer.",
+    "folder_created": "Carpeta creada",
+    "action_failed": "La acción falló en el agente",
+    "download_ready": "Archivo listo — descargando ahora",
+    "preview_too_large": "Archivo muy grande para previsualizar (máx. 512 KB)",
+    "loading_preview": "Leyendo archivo del agente...",
+    "preview_error": "No se pudo leer el archivo",
+    "preview_hint": "Doble clic para previsualizar • Esc para cerrar"
   },
   "messages": {
     "success": "Operación completada exitosamente",

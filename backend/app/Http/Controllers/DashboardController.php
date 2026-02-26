@@ -10,49 +10,6 @@ use Inertia\Inertia;
 class DashboardController extends Controller
 {
     /**
-     * Display the main dashboard
-     */
-    public function index()
-    {
-        $stats = [
-            'agents' => Agent::where('status', 'active')->count(),
-            'pending' => Command::where('status', 'pending')->count(),
-            'uptime' => '99.9%',
-        ];
-
-        return Inertia::render('Dashboard/Home', [
-            'stats' => $stats,
-        ]);
-    }
-
-    /**
-     * Display the agents page
-     */
-    public function agents()
-    {
-        // Update agent statuses based on last_seen_at
-        $this->updateAgentStatuses();
-
-        $agents = Agent::orderBy('last_seen_at', 'desc')->get()->map(function ($agent) {
-            return [
-                'id' => $agent->id,
-                'uuid' => $agent->uuid,
-                'hostname' => $agent->hostname,
-                'ip' => $agent->ip_address,
-                'platform' => $agent->platform,
-                'last_seen' => $agent->last_seen_at?->diffForHumans() ?? 'Never',
-                'last_seen_at' => $agent->last_seen_at,
-                'status' => $agent->status,
-                'metadata' => $agent->metadata,
-            ];
-        });
-
-        return Inertia::render('Dashboard/Agents', [
-            'agents' => $agents,
-        ]);
-    }
-
-    /**
      * Display the unified dashboard (commercial version)
      */
     public function unified()
