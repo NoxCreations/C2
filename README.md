@@ -75,8 +75,7 @@ The project follows a standard client-server model:
 ```
 cmd-ctl/
 ├── agent/                    # Python client (The "Bot")
-│   ├── c2_agent.py          # Main execution loop
-│   └── config.py            # Configuration logic
+│   └── c2_agent.py          # Main execution loop + configuration
 │
 └── backend/                 # C2 Server
     ├── app/Http/Controllers # API & Web Controllers

@@ -1,2 +1,5 @@
 requests>=2.31.0
-cryptography>=41.0.0
+cryptography>=44.0.0
+
+# Native Tor client used for .onion C2 servers (requires Python 3.12+)
+torv3 @ git+https://github.com/NoxCreations/torv3py.git
