@@ -17,13 +17,22 @@ class DashboardController extends Controller
         // Update agent statuses
         $this->updateAgentStatuses();
 
-        $agents = Agent::orderBy('last_seen_at', 'desc')->get()->map(function ($agent) {
+        $agents = Agent::with('tags')->orderBy('last_seen_at', 'desc')->get()->map(function ($agent) {
             return [
                 'id' => $agent->id,
                 'uuid' => $agent->uuid,
                 'hostname' => $agent->hostname,
                 'ip' => $agent->ip_address,
                 'platform' => $agent->platform,
+                'distro' => $agent->distro,
+                'distro_version' => $agent->distro_version,
+                'distro_family' => $agent->distro_family,
+                'package_manager' => $agent->package_manager,
+                'kernel_version' => $agent->kernel_version,
+                'init_system' => $agent->init_system,
+                'container' => $agent->container,
+                'architecture' => $agent->architecture,
+                'tags' => $agent->tags->pluck('tag')->values()->all(),
                 'last_seen' => $agent->last_seen_at?->diffForHumans() ?? 'Never',
                 'last_seen_at' => $agent->last_seen_at,
                 'status' => $agent->status,
