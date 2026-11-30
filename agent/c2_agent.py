@@ -12,6 +12,7 @@ import uuid
 import platform
 import subprocess
 import requests
+import shutil
 import socket
 from datetime import datetime
 from urllib.parse import urlsplit
@@ -64,6 +65,20 @@ TOR_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
 # File that stores the agent UUID between runs
 UUID_FILE = ".agent_uuid"
+
+# Package managers probed on PATH, in detection order, for broadcast targeting.
+# The first binary found wins, so put the more specific ones first.
+PACKAGE_MANAGERS = (
+    ('apt', ('apt-get',)),
+    ('dnf', ('dnf',)),
+    ('yum', ('yum',)),
+    ('zypper', ('zypper',)),
+    ('pacman', ('pacman',)),
+    ('apk', ('apk',)),
+    ('emerge', ('emerge',)),
+    ('xbps', ('xbps-install',)),
+    ('nix', ('nix-env',)),
+)
 
 
 # Language translations
@@ -346,6 +361,13 @@ class C2Agent:
         # Agent information
         self.hostname = platform.node()
         self.platform = f"{platform.system()} {platform.release()}"
+        self.distro = self.get_distro()
+        self.distro_version = self.get_distro_version()
+        self.distro_family = self.get_distro_family()
+        self.package_manager = self.get_package_manager()
+        self.kernel_version = platform.release().lower()
+        self.init_system = self.get_init_system()
+        self.container = self.get_container()
         self.architecture = platform.machine()
         
     def get_public_ip(self):
@@ -358,6 +380,87 @@ class C2Agent:
             pass
         return None
 
+    def read_os_release(self):
+        """Parse /etc/os-release into a dict (empty when the file is absent)."""
+        info = {}
+        try:
+            with open('/etc/os-release', 'r') as f:
+                for line in f:
+                    key, _, value = line.strip().partition('=')
+                    if key and value:
+                        info[key] = value.strip('"\'')
+        except OSError:
+            pass
+        return info
+
+    def get_distro(self):
+        """Normalized distro id used for targeted broadcasts (ubuntu, debian, ...)."""
+        os_release = self.read_os_release()
+        distro = os_release.get('ID', '')
+        if not distro:
+            distro = 'linux' if platform.system() == 'Linux' else platform.system()
+        return distro.lower()
+
+    def get_distro_family(self):
+        """Distro family from os-release (ID_LIKE), used for family broadcasts.
+
+        Debian/Ubuntu/Kali all report ``debian``, Fedora/RHEL report
+        ``rhel fedora``. Distros without ID_LIKE (Arch, Alpine, ...) fall back
+        to their own id so a family filter still matches them.
+        """
+        family = self.read_os_release().get('ID_LIKE', '').strip().lower()
+        if not family:
+            family = self.distro
+        return ' '.join(family.split())
+
+    def get_package_manager(self):
+        """Detect the native package manager available on PATH."""
+        if platform.system() != 'Linux':
+            return None
+        for name, binaries in PACKAGE_MANAGERS:
+            if any(shutil.which(binary) for binary in binaries):
+                return name
+        return None
+
+    def get_distro_version(self):
+        """VERSION_ID from os-release (22.04, 12, ...)."""
+        return self.read_os_release().get('VERSION_ID', '').strip().lower()
+
+    def get_init_system(self):
+        """Detect the init system so commands can target systemd/openrc hosts."""
+        system = platform.system()
+        if system == 'Darwin':
+            return 'launchd'
+        if system != 'Linux':
+            return None
+        if os.path.isdir('/run/systemd/system'):
+            return 'systemd'
+        if os.path.exists('/sbin/openrc') or shutil.which('rc-service'):
+            return 'openrc'
+        if os.path.isdir('/etc/runit') or os.path.exists('/sbin/runit'):
+            return 'runit'
+        if os.path.isdir('/run/s6') or shutil.which('s6-svscan'):
+            return 's6'
+        if os.path.exists('/sbin/init'):
+            return 'sysvinit'
+        return 'unknown'
+
+    def get_container(self):
+        """Detect whether the agent runs inside a container."""
+        try:
+            if os.path.exists('/.dockerenv'):
+                return 'docker'
+            if os.path.exists('/run/.containerenv'):
+                return 'podman'
+            with open('/proc/1/cgroup', 'r') as f:
+                cgroups = f.read().lower()
+            for marker in ('kubepods', 'docker', 'podman', 'lxc', 'containerd'):
+                if marker in cgroups:
+                    return marker
+        except OSError:
+            pass
+        return None
+
     def get_metadata(self):
         """Collect system metadata"""
         try:
@@ -366,6 +469,7 @@ class C2Agent:
                 'python_version': platform.python_version(),
                 'user': os.getenv('USERNAME') or os.getenv('USER') or 'Unknown',
                 'os_version': platform.version(),
+                'distro_version': self.read_os_release().get('VERSION_ID', ''),
                 'internal_ip': socket.gethostbyname(socket.gethostname()) if hasattr(socket, 'gethostbyname') else 'Unknown'
             }
         except Exception as e:
@@ -397,6 +501,13 @@ class C2Agent:
                 'hostname': self.hostname,
                 'ip_address': self.get_public_ip(),
                 'platform': self.platform,
+                'distro': self.distro,
+                'distro_version': self.distro_version,
+                'distro_family': self.distro_family,
+                'package_manager': self.package_manager,
+                'kernel_version': self.kernel_version,
+                'init_system': self.init_system,
+                'container': self.container,
                 'architecture': self.architecture,
                 'metadata': self.get_metadata(),
             }
@@ -420,6 +531,13 @@ class C2Agent:
                 print(f"[i] UUID: {self.agent_uuid}")
                 print(f"[i] Hostname: {self.hostname}")
                 print(f"[i] Platform: {self.platform}")
+                print(
+                    f"[i] Distro: {self.distro} {self.distro_version} "
+                    f"(family: {self.distro_family}, "
+                    f"pkg: {self.package_manager or 'unknown'}, "
+                    f"init: {self.init_system or 'unknown'}, "
+                    f"container: {self.container or 'none'})"
+                )
                 return True
             else:
                 print(f"[✗] Registration failed: {response.status_code}")

@@ -32,6 +32,343 @@ const executing = ref(false);
 const fileInput = ref(null);
 const uploading = ref(false);
 
+// Broadcast to all agents, optionally filtered by platform/distro/family/pkg/arch.
+// The target preview comes from the server so the shown count and the real
+// fan-out use exactly the same matching rules.
+const broadcastCommand = ref("");
+const broadcastFilters = ref({
+    platform: "",
+    distro: "",
+    distro_version: "",
+    distro_family: "",
+    package_manager: "",
+    architecture: "",
+    kernel_version: "",
+    init_system: "",
+    container: "",
+    hostname: "",
+    tags: "",
+});
+const broadcasting = ref(false);
+const confirmingBroadcast = ref(false);
+const lastBroadcast = ref(null);
+const cancellingBroadcast = ref(false);
+const broadcastStagger = ref("");
+const broadcastTemplateId = ref(null);
+const broadcastTemplates = ref([]);
+const broadcastGroups = ref([]);
+const broadcastGroup = ref("");
+const savingGroup = ref(false);
+const previewingBroadcast = ref(false);
+const broadcastPreview = ref({
+    count: 0,
+    skipped: { stale: 0, status: 0 },
+    targets: [],
+});
+let broadcastPreviewTimer = null;
+
+const broadcastFilterPayload = () => {
+    const payload = {};
+
+    for (const key of Object.keys(broadcastFilters.value)) {
+        const raw = broadcastFilters.value[key];
+        const value = typeof raw === "string" ? raw.trim() : raw;
+
+        if (!value) continue;
+
+        if (key === "tags") {
+            const tags = value
+                .split(",")
+                .map((tag) => tag.trim())
+                .filter(Boolean);
+            if (tags.length) payload.tags = tags;
+            continue;
+        }
+
+        payload[key] = value;
+    }
+
+    if (broadcastStagger.value !== "" && Number(broadcastStagger.value) > 0) {
+        payload.stagger_seconds = Number(broadcastStagger.value);
+    }
+
+    if (broadcastTemplateId.value) {
+        payload.template_id = broadcastTemplateId.value;
+    }
+
+    return payload;
+};
+
+const broadcastFiltersOnly = () => {
+    const { stagger_seconds, template_id, ...filters } = broadcastFilterPayload();
+
+    return filters;
+};
+
+const loadBroadcastAssets = async () => {
+    try {
+        const [templatesResponse, groupsResponse] = await Promise.all([
+            axios.get("/api/c2/command-templates"),
+            axios.get("/api/c2/target-groups"),
+        ]);
+
+        if (templatesResponse.data.success) {
+            broadcastTemplates.value = templatesResponse.data.templates;
+        }
+
+        if (groupsResponse.data.success) {
+            broadcastGroups.value = groupsResponse.data.groups;
+        }
+    } catch (error) {
+        console.error("Error loading broadcast assets:", error);
+    }
+};
+
+const applyBroadcastTemplate = () => {
+    const template = broadcastTemplates.value.find(
+        (item) => item.id === Number(broadcastTemplateId.value),
+    );
+
+    if (template) {
+        broadcastCommand.value = template.command;
+    }
+};
+
+const applyBroadcastGroup = () => {
+    const group = broadcastGroups.value.find(
+        (item) => item.name === broadcastGroup.value,
+    );
+
+    if (!group) return;
+
+    const { tags, ...filters } = group.filters || {};
+
+    broadcastFilters.value = {
+        platform: "",
+        distro: "",
+        distro_version: "",
+        distro_family: "",
+        package_manager: "",
+        architecture: "",
+        kernel_version: "",
+        init_system: "",
+        container: "",
+        hostname: "",
+        tags: Array.isArray(tags) ? tags.join(", ") : "",
+        ...filters,
+    };
+};
+
+const saveBroadcastGroup = async () => {
+    if (savingGroup.value) return;
+
+    const name = window.prompt(
+        t("broadcast.group_name_prompt") || "Name for this target group",
+    );
+
+    if (!name || !name.trim()) return;
+
+    savingGroup.value = true;
+
+    try {
+        const response = await axios.post("/api/c2/target-groups", {
+            name: name.trim(),
+            filters: broadcastFiltersOnly(),
+        });
+
+        if (response.data.success) {
+            showToast(t("broadcast.group_saved") || "Target group saved");
+            broadcastGroup.value = response.data.group.name;
+            await loadBroadcastAssets();
+        }
+    } catch (error) {
+        showToast(
+            error.response?.data?.message ||
+                t("broadcast.group_save_failed") ||
+                "Failed to save target group",
+            "error",
+        );
+    } finally {
+        savingGroup.value = false;
+    }
+};
+
+const refreshBroadcastPreview = async () => {
+    previewingBroadcast.value = true;
+    try {
+        const response = await axios.post(
+            "/api/c2/commands/broadcast/preview",
+            broadcastFilterPayload(),
+        );
+        if (response.data.success) {
+            broadcastPreview.value = response.data;
+        }
+    } catch (error) {
+        console.error("Error previewing broadcast targets:", error);
+        broadcastPreview.value = {
+            count: 0,
+            skipped: { stale: 0, status: 0 },
+            targets: [],
+        };
+    } finally {
+        previewingBroadcast.value = false;
+    }
+};
+
+const broadcastSkipped = computed(
+    () =>
+        (broadcastPreview.value.skipped?.stale || 0) +
+        (broadcastPreview.value.skipped?.status || 0),
+);
+
+// Values actually reported by the connected agents, offered as filter hints.
+const broadcastOptions = computed(() => {
+    const distinct = (key) =>
+        [
+            ...new Set(
+                agents.value.map((agent) => agent[key]).filter(Boolean),
+            ),
+        ].sort();
+
+    return {
+        platform: distinct("platform"),
+        distro: distinct("distro"),
+        distro_version: distinct("distro_version"),
+        distro_family: distinct("distro_family"),
+        package_manager: distinct("package_manager"),
+        architecture: distinct("architecture"),
+        kernel_version: distinct("kernel_version"),
+        init_system: distinct("init_system"),
+        container: distinct("container"),
+    };
+});
+
+watch(
+    broadcastFilters,
+    () => {
+        confirmingBroadcast.value = false;
+        clearTimeout(broadcastPreviewTimer);
+        broadcastPreviewTimer = setTimeout(refreshBroadcastPreview, 300);
+    },
+    { deep: true },
+);
+
+const requestBroadcast = () => {
+    if (
+        !broadcastCommand.value.trim() ||
+        broadcasting.value ||
+        broadcastPreview.value.count === 0
+    )
+        return;
+
+    confirmingBroadcast.value = true;
+};
+
+const broadcastToAgents = async () => {
+    const command = broadcastCommand.value.trim();
+    if (!command || broadcasting.value || broadcastPreview.value.count === 0)
+        return;
+
+    broadcasting.value = true;
+
+    try {
+        let finalCommand = command;
+        let isEncrypted = false;
+
+        if (isEncryptionEnabled) {
+            finalCommand = await encrypt(command);
+            isEncrypted = true;
+        }
+
+        const response = await axios.post("/api/c2/commands/broadcast", {
+            command: finalCommand,
+            is_encrypted: isEncrypted,
+            ...broadcastFilterPayload(),
+        });
+
+        if (response.data.success) {
+            const skipped = response.data.skipped?.stale || 0;
+            let message = t("broadcast.queued", {
+                count: response.data.count,
+            });
+            if (skipped > 0) {
+                message += ` ${t("broadcast.skipped", { count: skipped })}`;
+            }
+            showToast(message);
+            broadcastCommand.value = "";
+            broadcastTemplateId.value = null;
+            confirmingBroadcast.value = false;
+            loadRecentActivity();
+            refreshBroadcastPreview();
+
+            if (response.data.broadcast_id) {
+                lastBroadcast.value = {
+                    broadcast_id: response.data.broadcast_id,
+                };
+                await refreshBroadcastSummary();
+            }
+        }
+    } catch (error) {
+        showToast(
+            error.response?.data?.message ||
+                t("broadcast.failed") ||
+                "Failed to broadcast command",
+            "error",
+        );
+    } finally {
+        broadcasting.value = false;
+    }
+};
+
+// Delivery state of the last broadcast this session sent, with the option to
+// retract whatever no agent has picked up yet.
+const refreshBroadcastSummary = async () => {
+    const broadcastId = lastBroadcast.value?.broadcast_id;
+    if (!broadcastId) return;
+
+    try {
+        const response = await axios.get(
+            `/api/c2/commands/broadcasts/${broadcastId}`,
+        );
+        if (response.data.success) {
+            lastBroadcast.value = response.data;
+        }
+    } catch (error) {
+        console.error("Error loading broadcast summary:", error);
+    }
+};
+
+const cancelLastBroadcast = async () => {
+    const broadcastId = lastBroadcast.value?.broadcast_id;
+    if (!broadcastId || cancellingBroadcast.value) return;
+
+    cancellingBroadcast.value = true;
+
+    try {
+        const response = await axios.post(
+            `/api/c2/commands/broadcasts/${broadcastId}/cancel`,
+        );
+        if (response.data.success) {
+            showToast(
+                t("broadcast.cancel_result", {
+                    count: response.data.cancelled,
+                }),
+            );
+            await refreshBroadcastSummary();
+            loadRecentActivity();
+        }
+    } catch (error) {
+        showToast(
+            error.response?.data?.message ||
+                t("broadcast.cancel_failed") ||
+                "Failed to cancel pending commands",
+            "error",
+        );
+    } finally {
+        cancellingBroadcast.value = false;
+    }
+};
+
 // Real-time data
 const { data: realtimeData, refresh } = useRealtime("/api/c2/agents", {
     interval: 5000, // 5 seconds
@@ -374,6 +711,8 @@ const loadRecentActivity = async () => {
 
 onMounted(() => {
     loadRecentActivity();
+    refreshBroadcastPreview();
+    loadBroadcastAssets();
     setInterval(loadRecentActivity, 10000); // Update every 10 seconds
 });
 </script>
@@ -645,7 +984,13 @@ onMounted(() => {
                             </div>
                         </div>
                         <div class="info-item flex items-end justify-end">
-                            <span class="text-xs text-gray-400 font-mono">{{ selectedAgent.platform }}</span>
+                            <span class="text-xs text-gray-400 font-mono">
+                                {{
+                                    selectedAgent.distro
+                                        ? `${selectedAgent.distro} · ${selectedAgent.platform}`
+                                        : selectedAgent.platform
+                                }}
+                            </span>
                         </div>
                     </div>
 
@@ -773,6 +1118,397 @@ onMounted(() => {
                 </div>
 
                 <div class="metrics-scroll">
+                    <!-- Broadcast -->
+                    <div class="metric-card">
+                        <div
+                            class="metric-label"
+                            style="margin-bottom: 0.75rem"
+                        >
+                            {{ t("broadcast.title") || "Broadcast Command" }}
+                        </div>
+                        <textarea
+                            v-model="broadcastCommand"
+                            @input="broadcastTemplateId = null"
+                            rows="2"
+                            :placeholder="
+                                t('broadcast.placeholder') ||
+                                'Command to run on matching agents...'
+                            "
+                            class="w-full text-xs font-mono border border-gray-300 rounded px-2 py-1.5 focus:outline-none focus:border-purple-500 resize-none"
+                            :disabled="broadcasting"
+                        ></textarea>
+                        <div class="grid grid-cols-3 gap-2 mt-2">
+                            <input
+                                v-model="broadcastFilters.platform"
+                                list="broadcast-platforms"
+                                type="text"
+                                :placeholder="t('broadcast.platform') || 'Platform'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.distro"
+                                list="broadcast-distros"
+                                type="text"
+                                :placeholder="t('broadcast.distro') || 'Distro'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.architecture"
+                                list="broadcast-architectures"
+                                type="text"
+                                :placeholder="t('broadcast.architecture') || 'Arch'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <input
+                                v-model="broadcastFilters.distro_family"
+                                list="broadcast-families"
+                                type="text"
+                                :placeholder="
+                                    t('broadcast.distro_family') || 'Family'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.package_manager"
+                                list="broadcast-package-managers"
+                                type="text"
+                                :placeholder="
+                                    t('broadcast.package_manager') || 'Pkg mgr'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <input
+                                v-model="broadcastFilters.distro_version"
+                                list="broadcast-versions"
+                                type="text"
+                                :placeholder="t('broadcast.version') || 'Version'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.kernel_version"
+                                list="broadcast-kernels"
+                                type="text"
+                                :placeholder="t('broadcast.kernel') || 'Kernel'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <input
+                                v-model="broadcastFilters.init_system"
+                                list="broadcast-init-systems"
+                                type="text"
+                                :placeholder="t('broadcast.init') || 'Init'"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.container"
+                                list="broadcast-containers"
+                                type="text"
+                                :placeholder="
+                                    t('broadcast.container') || 'Container'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <input
+                                v-model="broadcastFilters.hostname"
+                                type="text"
+                                :placeholder="
+                                    t('broadcast.hostname') || 'Host glob (web-*)'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                            <input
+                                v-model="broadcastFilters.tags"
+                                type="text"
+                                :placeholder="
+                                    t('broadcast.tags') || 'Tags (web, prod)'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <select
+                                v-model="broadcastTemplateId"
+                                @change="applyBroadcastTemplate"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            >
+                                <option :value="null">
+                                    {{ t("broadcast.no_template") || "No template" }}
+                                </option>
+                                <option
+                                    v-for="template in broadcastTemplates"
+                                    :key="template.id"
+                                    :value="template.id"
+                                >
+                                    {{ template.name }}
+                                </option>
+                            </select>
+                            <input
+                                v-model="broadcastStagger"
+                                type="number"
+                                min="0"
+                                max="3600"
+                                :placeholder="
+                                    t('broadcast.stagger') || 'Stagger (s)'
+                                "
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            />
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <select
+                                v-model="broadcastGroup"
+                                @change="applyBroadcastGroup"
+                                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+                            >
+                                <option value="">
+                                    {{ t("broadcast.no_group") || "No saved group" }}
+                                </option>
+                                <option
+                                    v-for="group in broadcastGroups"
+                                    :key="group.id"
+                                    :value="group.name"
+                                >
+                                    {{ group.name }}
+                                </option>
+                            </select>
+                            <button
+                                class="pro-btn pro-btn-secondary pro-btn-sm whitespace-nowrap"
+                                :disabled="savingGroup"
+                                @click="saveBroadcastGroup"
+                            >
+                                {{
+                                    savingGroup
+                                        ? t("broadcast.saving") || "Saving..."
+                                        : t("broadcast.save_group") ||
+                                          "Save filters"
+                                }}
+                            </button>
+                        </div>
+                        <datalist id="broadcast-platforms">
+                            <option
+                                v-for="value in broadcastOptions.platform"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-distros">
+                            <option
+                                v-for="value in broadcastOptions.distro"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-architectures">
+                            <option
+                                v-for="value in broadcastOptions.architecture"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-families">
+                            <option
+                                v-for="value in broadcastOptions.distro_family"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-package-managers">
+                            <option
+                                v-for="value in broadcastOptions.package_manager"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-versions">
+                            <option
+                                v-for="value in broadcastOptions.distro_version"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-kernels">
+                            <option
+                                v-for="value in broadcastOptions.kernel_version"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-init-systems">
+                            <option
+                                v-for="value in broadcastOptions.init_system"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <datalist id="broadcast-containers">
+                            <option
+                                v-for="value in broadcastOptions.container"
+                                :key="value"
+                                :value="value"
+                            />
+                        </datalist>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs text-gray-500">
+                                <template v-if="previewingBroadcast">
+                                    {{
+                                        t("broadcast.checking") ||
+                                        "Checking targets..."
+                                    }}
+                                </template>
+                                <template v-else>
+                                    {{ broadcastPreview.count }} /
+                                    {{ agents.length }}
+                                    {{
+                                        t("broadcast.targets") ||
+                                        "agents targeted"
+                                    }}
+                                    <span
+                                        v-if="broadcastSkipped > 0"
+                                        class="text-yellow-600"
+                                    >
+                                        ·
+                                        {{
+                                            t("broadcast.skipped", {
+                                                count: broadcastSkipped,
+                                            })
+                                        }}
+                                    </span>
+                                </template>
+                            </span>
+                            <button
+                                class="pro-btn pro-btn-primary pro-btn-sm"
+                                :disabled="
+                                    !broadcastCommand.trim() ||
+                                    broadcastPreview.count === 0 ||
+                                    broadcasting ||
+                                    previewingBroadcast
+                                "
+                                @click="requestBroadcast"
+                            >
+                                {{
+                                    broadcasting
+                                        ? t("broadcast.sending") || "Sending..."
+                                        : t("broadcast.send") || "Send to all"
+                                }}
+                            </button>
+                        </div>
+                        <div
+                            v-if="confirmingBroadcast"
+                            class="mt-2 rounded border border-yellow-300 bg-yellow-50 p-2"
+                        >
+                            <p class="text-xs text-yellow-800">
+                                {{
+                                    t("broadcast.confirm", {
+                                        count: broadcastPreview.count,
+                                    })
+                                }}
+                                <span v-if="broadcastSkipped > 0">
+                                    {{
+                                        t("broadcast.skipped", {
+                                            count: broadcastSkipped,
+                                        })
+                                    }}
+                                </span>
+                            </p>
+                            <div class="flex gap-2 mt-2">
+                                <button
+                                    class="pro-btn pro-btn-primary pro-btn-sm"
+                                    :disabled="broadcasting"
+                                    @click="broadcastToAgents"
+                                >
+                                    {{
+                                        broadcasting
+                                            ? t("broadcast.sending") ||
+                                              "Sending..."
+                                            : t("broadcast.confirm_send") ||
+                                              "Confirm send"
+                                    }}
+                                </button>
+                                <button
+                                    class="pro-btn pro-btn-secondary pro-btn-sm"
+                                    :disabled="broadcasting"
+                                    @click="confirmingBroadcast = false"
+                                >
+                                    {{ t("broadcast.cancel") || "Cancel" }}
+                                </button>
+                            </div>
+                        </div>
+                        <div
+                            v-if="lastBroadcast"
+                            class="mt-2 border-t border-gray-200 pt-2 text-xs text-gray-600"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <span>
+                                    <strong>
+                                        {{
+                                            t("broadcast.last_broadcast") ||
+                                            "Last broadcast"
+                                        }}
+                                    </strong>
+                                    · {{ lastBroadcast.total }}
+                                    {{ t("broadcast.agents") || "agents" }}
+                                    · {{ lastBroadcast.executed }}
+                                    {{
+                                        t("broadcast.executed") ||
+                                        "executed"
+                                    }}
+                                    <template v-if="lastBroadcast.sent">
+                                        · {{ lastBroadcast.sent }}
+                                        {{ t("broadcast.sent") || "sent" }}
+                                    </template>
+                                    <template v-if="lastBroadcast.pending">
+                                        · {{ lastBroadcast.pending }}
+                                        {{
+                                            t("broadcast.pending") ||
+                                            "pending"
+                                        }}
+                                    </template>
+                                    <template v-if="lastBroadcast.failed">
+                                        · {{ lastBroadcast.failed }}
+                                        {{
+                                            t("broadcast.failed_count") ||
+                                            "failed"
+                                        }}
+                                    </template>
+                                    <template v-if="lastBroadcast.expired">
+                                        · {{ lastBroadcast.expired }}
+                                        {{
+                                            t("broadcast.expired") ||
+                                            "expired"
+                                        }}
+                                    </template>
+                                    <template v-if="lastBroadcast.cancelled">
+                                        · {{ lastBroadcast.cancelled }}
+                                        {{
+                                            t("broadcast.cancelled") ||
+                                            "cancelled"
+                                        }}
+                                    </template>
+                                </span>
+                                <button
+                                    v-if="lastBroadcast.pending > 0"
+                                    class="pro-btn pro-btn-secondary pro-btn-sm"
+                                    :disabled="cancellingBroadcast"
+                                    @click="cancelLastBroadcast"
+                                >
+                                    {{
+                                        cancellingBroadcast
+                                            ? t("broadcast.cancelling") ||
+                                              "Cancelling..."
+                                            : t("broadcast.cancel_pending") ||
+                                              "Cancel pending"
+                                    }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Total Agents -->
                     <div class="metric-card">
                         <div class="metric-card-header">

@@ -12,16 +12,19 @@ class Command extends Model
     protected $fillable = [
         'agent_id',
         'user_id',
+        'broadcast_id',
         'command',
         'output',
         'status',
         'is_encrypted',
         'sent_at',
+        'available_at',
         'executed_at',
     ];
 
     protected $casts = [
         'sent_at' => 'datetime',
+        'available_at' => 'datetime',
         'executed_at' => 'datetime',
     ];
 
