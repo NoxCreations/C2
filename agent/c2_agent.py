@@ -23,12 +23,11 @@ except ImportError:
     AESGCM = None
 
 try:
-    from torv3 import TorClient, TorError, TorStreamError
-    from torv3.directory import parse_http_response
-    from torv3.transport import CircuitStream, TLSStream
+    # TorHTTPClient carries every HTTP verb and JSON/form/multipart bodies
+    from torv3 import TorHTTPClient
     TORV3_AVAILABLE = True
 except ImportError:
-    print("[!] torv3 library not found. .onion C2 servers will not work.")
+    print("[!] torv3 with TorHTTPClient not found. .onion C2 servers will not work.")
     TORV3_AVAILABLE = False
 
 
@@ -145,100 +144,13 @@ class HttpResponse:
             yield self.content[start:start + chunk_size]
 
 
-if TORV3_AVAILABLE:
-    class TorHTTPClient(TorClient):
-        """torv3 client that can also send POST requests.
-
-        torv3 1.0 hardcodes an HTTP GET request line in
-        ``TorClient._http_exchange``, so this subclass replaces that method with
-        the same circuit/stream read loop while honouring the method, body and
-        content headers passed to ``call()``.
-        """
-
-        method = "GET"
-        body = None
-        extra_headers = {}
-
-        def call(self, method, url, body=None, headers=None, timeout=45.0,
-                 max_bytes=8 * 1024 * 1024):
-            self.method = method.upper()
-            self.body = body
-            self.extra_headers = headers or {}
-            try:
-                return self._request_once(
-                    url,
-                    allow_clearnet=False,
-                    timeout=timeout,
-                    max_bytes=max_bytes,
-                    client_auth_key=None,
-                )
-            finally:
-                self.method = "GET"
-                self.body = None
-                self.extra_headers = {}
-
-        def _http_exchange(self, circuit, stream_id, host, port, path, timeout,
-                           max_bytes, tls):
-            default_port = 443 if tls else 80
-            authority = host + ("" if port == default_port else f":{port}")
-            lines = [
-                f"{self.method} {path} HTTP/1.0",
-                f"Host: {authority}",
-                "User-Agent: torv3-python/1.0",
-                "Accept: */*",
-                "Accept-Encoding: identity",
-                "Connection: close",
-            ]
-            lines.extend(f"{key}: {value}" for key, value in self.extra_headers.items())
-            if self.body is not None:
-                lines.append(f"Content-Length: {len(self.body)}")
-            raw_request = ("\r\n".join(lines) + "\r\n\r\n").encode() + (self.body or b"")
-
-            stream = CircuitStream(circuit, stream_id)
-            tls_stream = None
-            if tls:
-                tls_stream = TLSStream(stream, host, verify=not host.endswith(".onion"),
-                                       timeout=timeout)
-                tls_stream.write(raw_request)
-            else:
-                circuit.send_data(stream_id, raw_request)
-
-            deadline = time.monotonic() + timeout
-            raw = bytearray()
-            while time.monotonic() < deadline:
-                remaining = max(0.5, deadline - time.monotonic())
-                try:
-                    if tls_stream is not None:
-                        chunk = tls_stream.read(remaining)
-                    else:
-                        chunk = circuit.read_stream_data(stream_id, remaining)
-                except TorStreamError:
-                    break
-                if not chunk:
-                    continue
-                raw += chunk
-                if len(raw) > max_bytes:
-                    raise TorError(f"Response exceeds the {max_bytes}-byte limit")
-                if b"\r\n\r\n" in raw:
-                    parsed = parse_http_response(bytes(raw))
-                    length = (parsed["headers"].get("content-length") or [None])[0]
-                    if length is not None and len(parsed["body"]) >= int(length):
-                        break
-                    encoding = (parsed["headers"].get("transfer-encoding") or [""])[0]
-                    if "chunked" in encoding.lower() and raw.endswith(b"0\r\n\r\n"):
-                        break
-
-            if tls_stream is not None:
-                tls_stream.close()
-            circuit.close_stream(stream_id)
-            return parse_http_response(bytes(raw))
-
-
 class AgentHTTP:
     """HTTP client for the C2 server.
 
-    Uses ``requests`` for normal URLs and the torv3 client for ``.onion``
-    addresses, so C2 traffic never leaves the Tor network in that case.
+    Uses ``requests`` for normal URLs and torv3's ``TorHTTPClient`` for
+    ``.onion`` addresses, so C2 traffic never leaves the Tor network in that
+    case. TorHTTPClient handles the verbs, JSON/form bodies and multipart
+    uploads the C2 API needs.
     """
 
     def __init__(self, timeout=10):
@@ -261,18 +173,6 @@ class AgentHTTP:
             self._tor = TorHTTPClient.create()
         return self._tor
 
-    @staticmethod
-    def _encode_body(url, json=None, data=None, files=None):
-        """Build the request body and content headers with requests' encoders."""
-        prepared = requests.Request(
-            "POST", url, json=json, data=data, files=files
-        ).prepare()
-        headers = {}
-        content_type = prepared.headers.get("Content-Type")
-        if content_type:
-            headers["Content-Type"] = content_type
-        return prepared.body, headers
-
     def request(self, method, url, timeout=None, json=None, data=None,
                 files=None, stream=False):
         timeout = timeout or self.timeout
@@ -283,16 +183,13 @@ class AgentHTTP:
                 files=files, stream=stream
             )
 
-        if method.upper() == "POST":
-            body, headers = self._encode_body(url, json=json, data=data, files=files)
-        else:
-            body, headers = None, {}
-
-        result = self._tor_client().call(
+        # TorHTTPClient encodes json/data/files itself and supports every verb
+        result = self._tor_client().request_body(
             method,
             url,
-            body=body,
-            headers=headers,
+            json=json,
+            data=data,
+            files=files,
             timeout=max(timeout, TOR_TIMEOUT),
             max_bytes=TOR_MAX_RESPONSE_BYTES,
         )
