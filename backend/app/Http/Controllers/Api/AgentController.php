@@ -19,6 +19,13 @@ class AgentController extends Controller
             'hostname' => 'required|string|max:255',
             'ip_address' => 'nullable|ip',
             'platform' => 'required|string|max:255',
+            'distro' => 'nullable|string|max:100',
+            'distro_version' => 'nullable|string|max:50',
+            'distro_family' => 'nullable|string|max:100',
+            'package_manager' => 'nullable|string|max:50',
+            'kernel_version' => 'nullable|string|max:100',
+            'init_system' => 'nullable|string|max:30',
+            'container' => 'nullable|string|max:30',
             'architecture' => 'required|string|max:50',
             'metadata' => 'nullable|array',
         ]);
@@ -28,18 +35,52 @@ class AgentController extends Controller
             $validated['uuid'] = (string) Str::uuid();
         }
 
+        $attributes = [
+            'hostname' => $validated['hostname'],
+            'ip_address' => $validated['ip_address'] ?? $request->ip(),
+            'platform' => $validated['platform'],
+            'architecture' => Agent::canonicalArchitecture($validated['architecture']),
+            'metadata' => $validated['metadata'] ?? [],
+            'last_seen_at' => now(),
+            'status' => 'active',
+        ];
+
+        // Older agents do not report these; keep whatever was stored before.
+        if (!empty($validated['distro'])) {
+            $attributes['distro'] = strtolower(trim($validated['distro']));
+        }
+
+        if (!empty($validated['distro_family'])) {
+            // ID_LIKE is a space separated list; collapse the separators too.
+            $attributes['distro_family'] = strtolower(
+                preg_replace('/\s+/', ' ', trim($validated['distro_family']))
+            );
+        }
+
+        if (!empty($validated['package_manager'])) {
+            $attributes['package_manager'] = strtolower(trim($validated['package_manager']));
+        }
+
+        if (!empty($validated['distro_version'])) {
+            $attributes['distro_version'] = strtolower(trim($validated['distro_version']));
+        }
+
+        if (!empty($validated['kernel_version'])) {
+            $attributes['kernel_version'] = strtolower(trim($validated['kernel_version']));
+        }
+
+        if (!empty($validated['init_system'])) {
+            $attributes['init_system'] = strtolower(trim($validated['init_system']));
+        }
+
+        if (!empty($validated['container'])) {
+            $attributes['container'] = strtolower(trim($validated['container']));
+        }
+
         // Find or create agent
         $agent = Agent::updateOrCreate(
             ['uuid' => $validated['uuid']],
-            [
-                'hostname' => $validated['hostname'],
-                'ip_address' => $validated['ip_address'] ?? $request->ip(),
-                'platform' => $validated['platform'],
-                'architecture' => $validated['architecture'],
-                'metadata' => $validated['metadata'] ?? [],
-                'last_seen_at' => now(),
-                'status' => 'active',
-            ]
+            $attributes
         );
 
         // Cancel any commands that were pending from a previous session.
@@ -74,6 +115,13 @@ class AgentController extends Controller
             'hostname' => $validated['name'] ?? 'New Agent',
             'ip_address' => null,
             'platform' => 'unknown',
+            'distro' => null,
+            'distro_version' => null,
+            'distro_family' => null,
+            'package_manager' => null,
+            'kernel_version' => null,
+            'init_system' => null,
+            'container' => null,
             'architecture' => null,
             'metadata' => [
                 'notes' => $validated['notes'] ?? null,
@@ -111,9 +159,19 @@ class AgentController extends Controller
         // Return pending commands created in the last 15 minutes only.
         // Older ones are considered stale (e.g. leftover from a crashed session)
         // and are silently expired here so the agent never executes ghost commands.
+        $expiryCutoff = now()->subMinutes(15);
+
         $agent->commands()
             ->whereIn('status', ['pending', 'sent'])
-            ->where('created_at', '<', now()->subMinutes(15))
+            ->where(function ($query) use ($expiryCutoff) {
+                // The 15 minute window starts when a command becomes available,
+                // so a staggered release is not expired before its turn.
+                $query->where(function ($inner) use ($expiryCutoff) {
+                    $inner->whereNull('available_at')->where('created_at', '<', $expiryCutoff);
+                })->orWhere(function ($inner) use ($expiryCutoff) {
+                    $inner->whereNotNull('available_at')->where('available_at', '<', $expiryCutoff);
+                });
+            })
             ->update([
                 'status' => 'failed',
                 'output' => 'Expired: command was pending for more than 15 minutes.',
@@ -121,8 +179,28 @@ class AgentController extends Controller
 
         $pendingCommands = $agent->commands()
             ->whereIn('status', ['pending', 'sent'])
+            ->where(function ($query) {
+                // Staggered broadcasts hold commands back until available_at.
+                $query->whereNull('available_at')->orWhere('available_at', '<=', now());
+            })
             ->orderBy('created_at', 'asc')
             ->get();
+
+        // Handing a command out makes delivery observable: `pending` means no
+        // agent has picked it up, `sent` means this agent has it and the
+        // outcome arrives later as `executed` or `failed`.
+        if ($pendingCommands->isNotEmpty()) {
+            $sentAt = now();
+
+            $agent->commands()
+                ->whereIn('id', $pendingCommands->pluck('id'))
+                ->update(['status' => 'sent', 'sent_at' => $sentAt]);
+
+            $pendingCommands->each(function ($command) use ($sentAt) {
+                $command->status = 'sent';
+                $command->sent_at = $sentAt;
+            });
+        }
 
         return response()->json([
             'success' => true,
@@ -180,7 +258,12 @@ class AgentController extends Controller
         // Update agent statuses based on last_seen_at
         $this->updateAgentStatuses();
 
-        $agents = Agent::orderBy('last_seen_at', 'desc')->get();
+        $agents = Agent::with('tags')->orderBy('last_seen_at', 'desc')->get()->map(function (Agent $agent) {
+            $data = $agent->toArray();
+            $data['tags'] = $agent->tags->pluck('tag')->values()->all();
+
+            return $data;
+        });
 
         return response()->json([
             'success' => true,
@@ -223,9 +306,47 @@ class AgentController extends Controller
             ], 404);
         }
 
+        $agent->load('tags');
+
         return response()->json([
             'success' => true,
             'agent' => $agent,
+        ]);
+    }
+
+    /**
+     * Replace an agent's operator tags (used for tag-based targeting).
+     */
+    public function syncTags(Request $request, $uuid)
+    {
+        $agent = Agent::where('uuid', $uuid)->first();
+
+        if (!$agent) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Agent not found',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'tags' => 'present|array',
+            'tags.*' => 'nullable|string|max:50',
+        ]);
+
+        $tags = collect($validated['tags'])
+            ->map(fn ($tag) => strtolower(trim((string) $tag)))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $agent->tags()->delete();
+        $agent->tags()->createMany($tags->map(fn ($tag) => ['tag' => $tag])->all());
+
+        return response()->json([
+            'success' => true,
+            'uuid' => $agent->uuid,
+            'tags' => $agent->tags()->orderBy('tag')->pluck('tag')->all(),
+            'message' => 'Tags updated',
         ]);
     }
 

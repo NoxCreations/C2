@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Queues any scheduled broadcast whose next_run_at has passed.
+        $schedule->command('broadcasts:run')->everyMinute()->withoutOverlapping();
     }
 
     /**

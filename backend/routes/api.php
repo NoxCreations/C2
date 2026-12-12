@@ -31,6 +31,30 @@ Route::group([], function () {
 
         // Command management
         Route::post('/commands/execute', [App\Http\Controllers\Api\CommandController::class, 'execute'])->name('api.c2.commands.execute');
+        // Broadcasting changes the whole fleet, so these routes need an
+        // authenticated session (the dashboard is behind the same guard).
+        Route::middleware('auth')->group(function () {
+            Route::post('/commands/broadcast', [App\Http\Controllers\Api\CommandController::class, 'broadcast'])->name('api.c2.commands.broadcast');
+            Route::post('/commands/broadcast/preview', [App\Http\Controllers\Api\CommandController::class, 'preview'])->name('api.c2.commands.broadcast.preview');
+            Route::get('/commands/broadcasts/{broadcastId}', [App\Http\Controllers\Api\CommandController::class, 'broadcastSummary'])->name('api.c2.commands.broadcasts.show');
+            Route::post('/commands/broadcasts/{broadcastId}/cancel', [App\Http\Controllers\Api\CommandController::class, 'cancelBroadcast'])->name('api.c2.commands.broadcasts.cancel');
+
+            // Targeting assets: tags, saved groups, command templates.
+            Route::post('/agents/{uuid}/tags', [App\Http\Controllers\Api\AgentController::class, 'syncTags'])->name('api.c2.agents.tags');
+
+            Route::get('/target-groups', [App\Http\Controllers\Api\TargetGroupController::class, 'index'])->name('api.c2.target-groups.index');
+            Route::post('/target-groups', [App\Http\Controllers\Api\TargetGroupController::class, 'store'])->name('api.c2.target-groups.store');
+            Route::delete('/target-groups/{id}', [App\Http\Controllers\Api\TargetGroupController::class, 'destroy'])->name('api.c2.target-groups.destroy');
+
+            Route::get('/command-templates', [App\Http\Controllers\Api\CommandTemplateController::class, 'index'])->name('api.c2.command-templates.index');
+            Route::post('/command-templates', [App\Http\Controllers\Api\CommandTemplateController::class, 'store'])->name('api.c2.command-templates.store');
+            Route::delete('/command-templates/{id}', [App\Http\Controllers\Api\CommandTemplateController::class, 'destroy'])->name('api.c2.command-templates.destroy');
+
+            Route::get('/scheduled-broadcasts', [App\Http\Controllers\Api\ScheduledBroadcastController::class, 'index'])->name('api.c2.scheduled-broadcasts.index');
+            Route::post('/scheduled-broadcasts', [App\Http\Controllers\Api\ScheduledBroadcastController::class, 'store'])->name('api.c2.scheduled-broadcasts.store');
+            Route::patch('/scheduled-broadcasts/{id}', [App\Http\Controllers\Api\ScheduledBroadcastController::class, 'update'])->name('api.c2.scheduled-broadcasts.update');
+            Route::delete('/scheduled-broadcasts/{id}', [App\Http\Controllers\Api\ScheduledBroadcastController::class, 'destroy'])->name('api.c2.scheduled-broadcasts.destroy');
+        });
         Route::get('/commands/recent', [App\Http\Controllers\Api\CommandController::class, 'recent'])->name('api.c2.commands.recent');
         Route::get('/commands/{id}', [App\Http\Controllers\Api\CommandController::class, 'show'])->name('api.c2.commands.show');
         Route::get('/commands/{id}/status', [App\Http\Controllers\Api\CommandController::class, 'status'])->name('api.c2.commands.status');

@@ -122,6 +122,22 @@ class AgentRegistrationTest extends TestCase
             ->assertJsonValidationErrors(['uuid']);
     }
 
+    public function test_stores_normalized_distro(): void
+    {
+        $this->postJson('/api/c2/agents/register', array_merge($this->payload, [
+            'distro' => 'Ubuntu',
+        ]))->assertStatus(200);
+
+        $this->assertDatabaseHas('agents', ['distro' => 'ubuntu']);
+    }
+
+    public function test_distro_is_optional(): void
+    {
+        $this->postJson('/api/c2/agents/register', $this->payload)->assertStatus(200);
+
+        $this->assertNull(Agent::first()->distro);
+    }
+
     public function test_stores_optional_metadata(): void
     {
         $metadata = ['os_version' => '22.04', 'cpu_cores' => 8];
@@ -130,5 +146,45 @@ class AgentRegistrationTest extends TestCase
 
         $agent = Agent::first();
         $this->assertEquals($metadata, $agent->metadata);
+    }
+
+    public function test_stores_normalized_distro_family_and_package_manager(): void
+    {
+        $this->postJson('/api/c2/agents/register', array_merge($this->payload, [
+            'distro' => 'Ubuntu',
+            'distro_family' => 'Debian  Ubuntu',
+            'package_manager' => 'APT',
+        ]))->assertStatus(200);
+
+        $this->assertDatabaseHas('agents', [
+            'distro' => 'ubuntu',
+            'distro_family' => 'debian ubuntu',
+            'package_manager' => 'apt',
+        ]);
+    }
+
+    public function test_keeps_stored_family_when_an_older_agent_omits_it(): void
+    {
+        $agent = Agent::factory()->create([
+            'distro' => 'ubuntu',
+            'distro_family' => 'debian',
+            'package_manager' => 'apt',
+        ]);
+
+        $this->postJson('/api/c2/agents/register', array_merge($this->payload, ['uuid' => $agent->uuid]))
+            ->assertStatus(200);
+
+        $agent->refresh();
+        $this->assertEquals('debian', $agent->distro_family);
+        $this->assertEquals('apt', $agent->package_manager);
+    }
+
+    public function test_normalizes_architecture_aliases(): void
+    {
+        $this->postJson('/api/c2/agents/register', array_merge($this->payload, [
+            'architecture' => 'AMD64',
+        ]))->assertStatus(200);
+
+        $this->assertDatabaseHas('agents', ['architecture' => 'x86_64']);
     }
 }
